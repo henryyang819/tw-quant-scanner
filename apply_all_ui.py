@@ -412,13 +412,32 @@ def run_all():
         enhanceSwingTables();
     }}
 
-    if (document.readyState === 'loading') {{
-        document.addEventListener('DOMContentLoaded', runAllUI);
-    }} else {{
-        runAllUI();
+    let isUpdating = false;
+    const observer = new MutationObserver(() => {{
+        if (isUpdating) return;
+        safeRunAllUI();
+    }});
+
+    function safeRunAllUI() {{
+        if (isUpdating) return;
+        isUpdating = true;
+        observer.disconnect();
+        try {{
+            runAllUI();
+        }} finally {{
+            isUpdating = false;
+            if (document.body) {{
+                observer.observe(document.body, {{ childList: true, subtree: true }});
+            }}
+        }}
     }}
-    document.addEventListener('click', () => setTimeout(runAllUI, 40));
-    new MutationObserver(() => runAllUI()).observe(document.body || document.documentElement, {{ childList: true, subtree: true }});
+
+    if (document.readyState === 'loading') {{
+        document.addEventListener('DOMContentLoaded', safeRunAllUI);
+    }} else {{
+        safeRunAllUI();
+    }}
+    document.addEventListener('click', () => setTimeout(safeRunAllUI, 50));
 }})();
 </script>
 <!-- END-UNIFIED-QUANT-UI -->"""
