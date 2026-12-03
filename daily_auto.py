@@ -28,12 +28,15 @@ def main():
         sys.exit(0)
 
     print(f"✅ {msg}，開始執行盤前量化選股...")
-    for script in ["fetch_market.py", "run_scanner.py", "build_web.py"]:
-    subprocess.run([sys.executable, "apply_all_ui.py"], check=False)
+    for script in ["fetch_market.py", "run_scanner.py", "build_web.py", "apply_all_ui.py"]:
+        print(f"▶ 正在執行 {script} ...")
         result = subprocess.run([sys.executable, script])
         if result.returncode != 0:
             print(f"❌ {script} 執行異常，中止後續步驟。")
             sys.exit(1)
+
+    if os.path.isdir("docs") and os.path.exists("index.html"):
+        shutil.copy2("index.html", os.path.join("docs", "index.html"))
 
     cloud_dir = "/Users/shu-chenyang/我的雲端硬碟/9-AI_agent/tw-quant-scanner"
     os.makedirs(cloud_dir, exist_ok=True)
@@ -43,14 +46,14 @@ def main():
         shutil.copy2("data/dashboard_data.json", os.path.join(cloud_dir, "dashboard_data.json"))
 
     print("☁️ 正在將最新看板推送至 GitHub Pages...")
-    subprocess.run(["git", "add", "index.html"])
+    subprocess.run(["git", "add", "-A"])
     commit_msg = f"Auto update dashboard: {datetime.now().strftime('%Y-%m-%d %H:%M')}"
     subprocess.run(["git", "commit", "-m", commit_msg])
     subprocess.run(["git", "push", "origin", "main"])
 
     html_path = os.path.abspath("index.html")
     subprocess.run(["open", html_path])
-    print("🎉 運算完畢！已同步雲端硬碟、更新公開網頁並開啟本機看板。")
+    print("🎉 運算完畢！已同步最新股價、雲端硬碟、公開網頁並開啟本機看板。")
 
 if __name__ == "__main__":
     main()
