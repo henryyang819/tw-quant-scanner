@@ -303,32 +303,54 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
             const st = document.createElement('style');
             st.id = 'swing-parity-style';
             st.textContent = `
-                table:not(#daytrade-tab-panel table) {
-                    table-layout: auto !important;
+                /* 全站三頁表格統一滿版與表頭置中規則 */
+                table {
+                    width: 100% !important;
+                    border-collapse: collapse !important;
+                }
+                table thead {
+                    display: table-header-group !important;
                     width: 100% !important;
                 }
-                table:not(#daytrade-tab-panel table) th {
-                    white-space: nowrap !important;
+                table thead tr {
+                    display: table-row !important;
+                    width: 100% !important;
                 }
-                table:not(#daytrade-tab-panel table) td {
+                table th {
+                    display: table-cell !important;
+                    white-space: nowrap !important;
+                    text-align: center !important;
                     vertical-align: middle !important;
                 }
-                /* 第1欄（排名/標的）：確保底部兩個策略標籤永遠並排不折行 */
+                table th:first-child {
+                    text-align: left !important;
+                }
+                table td {
+                    vertical-align: middle !important;
+                }
+                /* 前兩頁：第1欄（排名/標的）確保底部兩個標籤永遠並排不折行 */
                 table:not(#daytrade-tab-panel table) td:nth-child(1) {
                     min-width: 225px !important;
                     white-space: nowrap !important;
                 }
-                /* 第3欄（信心總分）、第4欄（雙RSI）、第7欄（檢核圖表）：強制單行不折行 */
+                /* 前兩頁：第3欄（信心總分）、第4欄（雙RSI）、第7欄（檢核圖表）單行不折行 */
                 table:not(#daytrade-tab-panel table) td:nth-child(3),
                 table:not(#daytrade-tab-panel table) td:nth-child(4),
                 table:not(#daytrade-tab-panel table) td:last-child {
                     white-space: nowrap !important;
                 }
-                /* 第6欄（Tick 對齊限價參考）：固定足夠容納 4 顆膠囊的統一寬度，避免影響其他欄位 */
+                /* 前兩頁：第6欄（Tick 對齊限價參考）標題與內容全面置中、固定等寬 */
                 table:not(#daytrade-tab-panel table) th:nth-child(6),
                 table:not(#daytrade-tab-panel table) td:nth-child(6) {
-                    min-width: 345px !important;
-                    white-space: nowrap !important;
+                    min-width: 265px !important;
+                    text-align: center !important;
+                }
+                /* 盤前當沖表格：強制 thead 與 tbody 同步寬度，消除標題左側重疊 */
+                #daytrade-tab-panel table th,
+                #daytrade-tab-panel table td {
+                    display: table-cell !important;
+                    position: static !important;
+                    transform: none !important;
                 }
             `;
             document.head.appendChild(st);
@@ -443,6 +465,33 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                                 }
                             });
                             tr.dataset.limitRecalculated = "1";
+                            const limitTd = tr.children[5];
+                            if (limitTd && !limitTd.dataset.twoRowFormatted) {
+                                const pills = Array.from(limitTd.querySelectorAll('span, div')).filter(
+                                    el => el.children.length === 0 && (el.textContent.includes('買限') || /^[+-]\d+(?:\.\d+)?%/.test((el.textContent || '').trim()))
+                                );
+                                if (pills.length >= 2) {
+                                    const buyPill = pills.find(p => p.textContent.includes('買限'));
+                                    const targetPills = pills.filter(p => p !== buyPill);
+                                    const wrapper = document.createElement('div');
+                                    wrapper.style.cssText = 'display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;';
+                                    if (buyPill) {
+                                        const row1 = document.createElement('div');
+                                        row1.style.cssText = 'display:flex;justify-content:center;';
+                                        row1.appendChild(buyPill);
+                                        wrapper.appendChild(row1);
+                                    }
+                                    if (targetPills.length > 0) {
+                                        const row2 = document.createElement('div');
+                                        row2.style.cssText = 'display:flex;justify-content:center;align-items:center;gap:6px;flex-wrap:nowrap;';
+                                        targetPills.forEach(p => row2.appendChild(p));
+                                        wrapper.appendChild(row2);
+                                    }
+                                    limitTd.innerHTML = '';
+                                    limitTd.appendChild(wrapper);
+                                    limitTd.dataset.twoRowFormatted = "1";
+                                }
+                            }
                         }
                     }
                 }
