@@ -1041,7 +1041,22 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
             });
         };
 
-        if (dtHeader) formatGridRow(dtHeader, true);
+        if (dtHeader) {
+            // 1. 移除表頭裡多餘且無對應資料欄的「當沖信心值」，確保表頭與資料列同為 6 欄
+            if (colCount === 6 && dtHeader.children.length === 7) {
+                const extraTh = Array.from(dtHeader.children).find(el => el.textContent.includes('當沖信心值'));
+                if (extraTh) extraTh.remove();
+            }
+            // 2. 解除表頭外層容器的寬度限制（截圖中底線只畫到一半的原因），強制撐滿 100% 寬度
+            let p = dtHeader.parentElement;
+            for (let i = 0; i < 3 && p && p !== document.body; i++) {
+                p.style.setProperty('width', '100%', 'important');
+                p.style.setProperty('max-width', '100%', 'important');
+                p.style.setProperty('display', 'block', 'important');
+                p = p.parentElement;
+            }
+            formatGridRow(dtHeader, true);
+        }
 
         dtRows.forEach(r => {
             // 將倒數第 2 欄（Tick 對齊當沖限價參考）精簡文字並拆成上下兩列，徹底防止溢出撞到最右欄「昨低防守」
