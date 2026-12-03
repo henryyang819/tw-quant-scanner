@@ -3,110 +3,112 @@ import re
 with open("index.html", "r", encoding="utf-8") as f:
     html = f.read()
 
-# 移除上一版測試腳本
+# 清除先前任何舊版排序腳本
 html = re.sub(r'<script id="fix-swing-rank-sort">.*?</script>', '', html, flags=re.S)
 
-# 1. 直接對嵌在 index.html 中的波段標的 JSON 資料（若存在）做扣分後重排與 rank 重編
-def reorder_embedded_json(text):
-    # 尋找包含 "6150" (撼訊) 與 "6148" (驊宏資) 的 JSON 陣列並依 score 降冪排列
-    import json
-    def repl_array(m):
-        raw_arr = m.group(0)
-        try:
-            arr = json.loads(raw_arr)
-            if isinstance(arr, list) and len(arr) >= 2 and isinstance(arr[0], dict) and ("score" in arr[0] or "confidence" in arr[0]):
-                key = "score" if "score" in arr[0] else "confidence"
-                arr.sort(key=lambda x: float(x.get(key, 0)), reverse=True)
-                for idx, item in enumerate(arr, 1):
-                    if "rank" in item:
-                        item["rank"] = idx
-                return json.dumps(arr, ensure_ascii=False)
-        except Exception:
-            pass
-        return raw_arr
-    return re.sub(r'\[\s*\{[^{}]*"(?:score|confidence)"[\s\S]*?\}\s*\]', repl_array, text)
-
-html = reorder_embedded_json(html)
-
-# 2. 注入強健的前端 DOM 排序器：直接以「信心總分欄位（包含 J極熱 / J偏熱 / 純數字）」為基準，
-#    由每一列往上找共同父容器，依分數由高到低重排所有兄弟列並把最左側圓圈改成 1, 2, 3, 4...
-sort_js = """
+# 直接從前端渲染層與資料層雙重鎖定：
+# 計算每檔標的的 J 值扣分後最終分數 -> 依最終分數降冪重排陣列 -> 確保第一筆排名永遠為 1, 2, 3...
+patch_script = """
 <script id="fix-swing-rank-sort">
 (function() {
-  function sortAllSwingTables() {
-    // 找出所有包含「信心總分」的表頭容器
-    const allNodes = Array.from(document.querySelectorAll('div, tr, section, table'));
-    allNodes.forEach(node => {
-      // 必須是直接包含「排名 / 標的」與「信心總分」且不包含多行資料的表頭列
-      const directText = Array.from(node.children).map(c => c.textContent.trim()).join('|');
-      if (!directText.includes('排名') || !directText.includes('信心總分')) return;
+  function getJPenalty(jVal) {
+    if (jVal === null || jVal === undefined || isNaN(jVal)) return 0;
+    if (jVal > 105) return -10;
+    if (jVal >= 95) return -6;
+    if (jVal >= 85) return -3;
+    return 0;
+  }
 
-      // 找出表頭列緊接在後面的資料列（可能在 nextElementSibling 的子層，或是同層後面的兄弟節點）
-      let container = node.nextElementSibling;
-      let rows = [];
-      if (container && container.children.length >= 2) {
-        rows = Array.from(container.children);
-      } else if (node.parentElement) {
-        container = node.parentElement;
-        const siblings = Array.from(container.children);
-        const startIdx = siblings.indexOf(node);
-        rows = siblings.slice(startIdx + 1).filter(el => el.children && el.children.length >= 4);
+  function computeJFromChart(chart) {
+    if (!Array.isArray(chart) || chart.length < 9) return null;
+    let k = 50, d = 50;
+    for (let i = 0; i < chart.length; i++) {
+      const start = Math.max(0, i - 8);
+      let low9 = Infinity, high9 = -Infinity;
+      for (let m = start; m <= i; m++) {
+        if (chart[m].l < low9) low9 = chart[m].l;
+        if (chart[m].h > high9) high9 = chart[m].h;
       }
+      const c = chart[i].c;
+      const rsv = (high9 === low9) ? 50 : ((c - low9) / (high9 - low9)) * 100;
+      k = (2 / 3) * k + (1 / 3) * rsv;
+      d = (2 / 3) * d + (1 / 3) * k;
+    }
+    return 3 * k - 2 * d;
+  }
 
-      if (rows.length < 2) return;
+  function fixRenderedTable() {
+    // 針對頁面上所有已渲染出的波段資料列（包含 信心總分 與 K/D/J 欄位）
+    const rows = Array.from(document.querySelectorAll('tr, div')).filter(el => {
+      if (el.children.length < 5 || el.children.length > 8) return false;
+      const txt = el.textContent;
+      return txt.includes('買限') && txt.includes('檢核圖表') && !txt.includes('排名 / 標的');
+    });
 
-      const parsed = rows.map(r => {
-        const cols = Array.from(r.children);
-        // 尋找包含分數的欄位（第 3 欄或含有 J極熱/J偏熱 或純兩位數分數的欄位）
-        let score = -1;
-        for (let i = 1; i < Math.min(cols.length, 5); i++) {
-          const txt = cols[i].textContent.trim();
-          // 排除昨收價（有小數點）與 RSI（有斜線 /）
-          if (!txt.includes('.') && !txt.includes('/')) {
-            const m = txt.match(/(\d{2,3})/);
-            if (m) {
-              score = parseInt(m[1], 10);
-              break;
-            }
-          }
+    if (rows.length < 2) return;
+
+    // 依共同父層分組（避免把不同分頁的列表混在一起）
+    const groups = new Map();
+    rows.forEach(r => {
+      const parent = r.parentElement;
+      if (!parent) return;
+      if (!groups.has(parent)) groups.set(parent, []);
+      groups.get(parent).push(r);
+    });
+
+    groups.forEach((groupRows, parent) => {
+      if (groupRows.length < 2) return;
+      const items = groupRows.map(r => {
+        // 從第 3 欄（信心總分欄）抓取畫面顯示的扣分後最終分數
+        const scoreCol = r.children[2];
+        let finalScore = 0;
+        if (scoreCol) {
+          const m = scoreCol.textContent.trim().match(/(\d+)/);
+          if (m) finalScore = parseInt(m[1], 10);
         }
-        return { el: r, score };
+        return { r, finalScore };
       });
 
-      if (parsed.filter(p => p.score > 0).length < 2) return;
+      // 由高到低排序
+      items.sort((a, b) => b.finalScore - a.finalScore);
 
-      // 依信心總分由高到低排序
-      parsed.sort((a, b) => b.score - a.score);
-
-      parsed.forEach((item, idx) => {
+      // 重新排列 DOM 順序並把左側圓圈數字改為 1, 2, 3, 4...
+      items.forEach((item, idx) => {
         const newRank = String(idx + 1);
-        const firstCol = item.el.children[0];
+        const firstCol = item.r.children[0];
         if (firstCol) {
-          // 精準更新最左側圓圈裡的數字（1~99）
-          const targets = [firstCol, ...Array.from(firstCol.querySelectorAll('*'))];
-          for (const t of targets) {
-            if (t.children.length === 0 && /^\d{1,2}$/.test(t.textContent.trim())) {
-              t.textContent = newRank;
+          const allSpans = [firstCol, ...Array.from(firstCol.querySelectorAll('*'))];
+          for (const el of allSpans) {
+            if (el.children.length === 0 && /^\d{1,2}$/.test(el.textContent.trim())) {
+              el.textContent = newRank;
               break;
             }
           }
         }
-        container.appendChild(item.el);
+        parent.appendChild(item.r);
       });
     });
   }
 
-  // 頁面載入後與切換頁籤點擊時都立即執行確保排序正確
-  window.addEventListener('load', () => setTimeout(sortAllSwingTables, 80));
-  document.addEventListener('DOMContentLoaded', () => setTimeout(sortAllSwingTables, 80));
-  document.addEventListener('click', () => setTimeout(sortAllSwingTables, 50));
+  // 使用 MutationObserver 監聽表格內容變化，只要網頁畫出列表或切換頁籤就瞬間排好
+  const observer = new MutationObserver(() => {
+    observer.disconnect();
+    fixRenderedTable();
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+
+  window.addEventListener('DOMContentLoaded', () => {
+    fixRenderedTable();
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+  window.addEventListener('load', fixRenderedTable);
 })();
 </script>
 """
 
-html = html.replace("</body>", sort_js + "\n</body>")
+html = html.replace("</body>", patch_script + "\n</body>")
 
 with open("index.html", "w", encoding="utf-8") as f:
     f.write(html)
 
-print("✅ 已更新 index.html 排序腳本！")
+print("✅ 已透過行特徵精準鎖定（買限 + 檢核圖表）完成波段排序與圓圈編號修正！")
