@@ -463,7 +463,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 if (!headerRow) return;
 
                 // 統一設定 7 欄比例，確保不擠壓右側「Tick 對齊當沖限價參考」與「昨低防守」
-                const gridCols7 = '215px 76px 96px 150px 105px minmax(295px, 1fr) 72px';
+                const gridCols7 = '235px 80px 96px 148px 105px minmax(215px, 1fr) 72px';
                 const applyRowAlign = (rEl, isHeader) => {
                     rEl.style.display = 'grid';
                     rEl.style.gridTemplateColumns = gridCols7;
@@ -484,6 +484,14 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                                 cell.style.display = 'flex';
                                 cell.style.flexDirection = 'column';
                                 cell.style.alignItems = 'center';
+                                if (idx === 5) {
+                                    const innerBox = cell.firstElementChild || cell;
+                                    innerBox.style.display = 'flex';
+                                    innerBox.style.flexWrap = 'wrap';
+                                    innerBox.style.justifyContent = 'center';
+                                    innerBox.style.gap = '5px';
+                                    innerBox.style.maxWidth = '230px';
+                                }
                             }
                         }
                     });
