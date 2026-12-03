@@ -154,6 +154,7 @@ def build_daytrade_panel_html():
 
 def run_all():
     patch_daytrade.run_daytrade_radar()
+    if hasattr(patch_daytrade, "ensure_min_5_daytrade"): patch_daytrade.ensure_min_5_daytrade()
     metrics = collect_all_metrics()
     panel_html = build_daytrade_panel_html()
 
@@ -282,6 +283,14 @@ def run_all():
                 savedDisplays = contentSiblings.map(el => el.style.display);
             }}
             contentSiblings.forEach(el => {{ el.style.display = 'none'; }});
+            // 額外確保所有非當沖表格及其外層包裹區塊一併隱藏，避免上下重疊
+            document.querySelectorAll('table').forEach(tbl => {{
+                if (!tbl.closest('#daytrade-tab-panel')) {{
+                    const wrap = tbl.parentElement || tbl;
+                    wrap.dataset.prevDisplay = wrap.style.display || '';
+                    wrap.style.display = 'none';
+                }}
+            }});
             dtPanel.style.display = 'block';
         }});
 
@@ -294,6 +303,12 @@ def run_all():
                 b.style.color = '';
                 contentSiblings.forEach((el, i) => {{
                     el.style.display = savedDisplays[i] !== undefined ? savedDisplays[i] : '';
+                }});
+                document.querySelectorAll('table').forEach(tbl => {{
+                    if (!tbl.closest('#daytrade-tab-panel')) {{
+                        const wrap = tbl.parentElement || tbl;
+                        wrap.style.display = wrap.dataset.prevDisplay || '';
+                    }}
                 }});
                 savedDisplays = [];
             }}, true);
