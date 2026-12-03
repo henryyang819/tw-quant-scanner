@@ -692,7 +692,31 @@
                 if (!headerRow) return;
 
                 // 統一設定 7 欄比例，確保不擠壓右側「Tick 對齊當沖限價參考」與「昨低防守」
-                const gridCols7 = '1.45fr 0.65fr 0.85fr 1.05fr 0.85fr 2.25fr 0.65fr';
+                const gridCols7 = '175px 78px 102px 135px 105px minmax(310px, 1fr) 76px';
+                const applyRowAlign = (rEl, isHeader) => {
+                    rEl.style.display = 'grid';
+                    rEl.style.gridTemplateColumns = gridCols7;
+                    rEl.style.columnGap = '8px';
+                    rEl.style.alignItems = 'center';
+                    rEl.style.paddingLeft = '18px';
+                    rEl.style.paddingRight = '18px';
+                    rEl.style.boxSizing = 'border-box';
+                    Array.from(rEl.children).forEach((cell, idx) => {
+                        cell.style.minWidth = '0';
+                        if (idx === 0) {
+                            cell.style.textAlign = 'left';
+                            cell.style.justifyContent = 'flex-start';
+                        } else {
+                            cell.style.textAlign = 'center';
+                            cell.style.justifyContent = 'center';
+                            if (!isHeader) {
+                                cell.style.display = 'flex';
+                                cell.style.flexDirection = 'column';
+                                cell.style.alignItems = 'center';
+                            }
+                        }
+                    });
+                };
 
                 if (!headerRow.textContent.includes('當沖信心值')) {
                     const refHeaderCell = headerRow.children[2] || headerRow.children[1];
@@ -701,9 +725,7 @@
                     newHeaderCell.style.textAlign = 'center';
                     headerRow.insertBefore(newHeaderCell, headerRow.children[2]);
                 }
-                headerRow.style.display = 'grid';
-                headerRow.style.gridTemplateColumns = gridCols7;
-                headerRow.style.alignItems = 'center';
+                applyRowAlign(headerRow, true);
 
                 // 找出所有包含 6 個直接子欄位的當沖資料列（直接抓含「量比」與「突破」且 children.length === 6 或 7 的列）
                 const dataRows = allEls.filter(el =>
@@ -717,9 +739,7 @@
                 const listContainer = dataRows[0].parentElement;
 
                 const scoredRows = dataRows.map(row => {
-                    row.style.display = 'grid';
-                    row.style.gridTemplateColumns = gridCols7;
-                    row.style.alignItems = 'center';
+                    applyRowAlign(row, false);
 
                     const existing = row.querySelector('.dt-conf-col');
                     if (existing && row.children.length === 7) {
@@ -788,6 +808,7 @@
                     confCell.innerHTML = `<div style="display:inline-block;background:rgba(30,41,59,0.95);border:1px solid rgba(148,163,184,0.28);border-radius:8px;padding:3px 11px;font-weight:700;color:#f8fafc;font-size:14px;line-height:1.3;">${score}</div><div style="font-size:11px;color:${tagColor};margin-top:4px;font-weight:600;white-space:nowrap;">${tag}</div>`;
 
                     row.insertBefore(confCell, row.children[2]);
+                    applyRowAlign(row, false);
                     return { row, score };
                 });
 
