@@ -958,7 +958,8 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
         });
 
         // (B) 第三頁（「⚡ 盤前當沖」DIV Grid）：精準抓取表頭與資料列，套用完全一致的 6 欄 Grid 並將限價參考拆為上下兩列
-        const allNodes = Array.from(document.querySelectorAll('div, header, tr'));
+        const dtPanel = document.getElementById('daytrade-tab-panel') || document;
+        const allNodes = Array.from(dtPanel.querySelectorAll('div, header, tr'));
 
         // 找出每一列資料（包含「量比」與「突破」且不包含「昨收價」表頭字樣）
         const dtRows = allNodes.filter(el =>
@@ -1047,13 +1048,10 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 const extraTh = Array.from(dtHeader.children).find(el => el.textContent.includes('當沖信心值'));
                 if (extraTh) extraTh.remove();
             }
-            // 2. 解除表頭外層容器的寬度限制（截圖中底線只畫到一半的原因），強制撐滿 100% 寬度
-            let p = dtHeader.parentElement;
-            for (let i = 0; i < 3 && p && p !== document.body; i++) {
-                p.style.setProperty('width', '100%', 'important');
-                p.style.setProperty('max-width', '100%', 'important');
-                p.style.setProperty('display', 'block', 'important');
-                p = p.parentElement;
+
+            if (dtHeader.parentElement && dtHeader.parentElement !== dtPanel && dtHeader.parentElement.children.length <= 2) {
+                dtHeader.parentElement.style.setProperty('width', '100%', 'important');
+                dtHeader.parentElement.style.setProperty('max-width', '100%', 'important');
             }
             formatGridRow(dtHeader, true);
         }
