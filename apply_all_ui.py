@@ -1072,18 +1072,28 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
             });
         };
 
+        // 隱藏原本被包在窄框裡裁切掉的舊表頭，直接在資料列表正上方建立與資料列同容器、同 6 欄 Grid 的乾淨滿版表頭
         if (dtHeader) {
-            // 1. 移除表頭裡多餘且無對應資料欄的「當沖信心值」，確保表頭與資料列同為 6 欄
-            if (colCount === 6 && dtHeader.children.length === 7) {
-                const extraTh = Array.from(dtHeader.children).find(el => el.textContent.includes('當沖信心值'));
-                if (extraTh) extraTh.remove();
+            dtHeader.style.setProperty('display', 'none', 'important');
+        }
+        if (dtRows.length > 0) {
+            const listWrap = dtRows[0].parentElement;
+            if (listWrap) {
+                let customHdr = listWrap.querySelector('#clean-dt-custom-header');
+                if (!customHdr) {
+                    customHdr = document.createElement('div');
+                    customHdr.id = 'clean-dt-custom-header';
+                    const titles = ['排名 / 標的', '昨收價', 'K / D / J (9,3,3)', '5MA乖離 / 收高', 'Tick 對齊當沖限價參考', '昨低防守'];
+                    titles.forEach((t, i) => {
+                        const cell = document.createElement('div');
+                        cell.textContent = t;
+                        cell.style.cssText = `font-size:13px;font-weight:600;color:#94a3b8;white-space:nowrap;text-align:${i === 0 ? 'left' : 'center'};`;
+                        customHdr.appendChild(cell);
+                    });
+                    listWrap.insertBefore(customHdr, dtRows[0]);
+                }
+                customHdr.style.cssText = 'display:grid !important;grid-template-columns:24% 9% 16% 12% 29% 10% !important;column-gap:0px !important;align-items:center !important;width:100% !important;padding:14px 20px !important;box-sizing:border-box !important;border-bottom:1px solid rgba(148,163,184,0.12) !important;';
             }
-
-            if (dtHeader.parentElement && dtHeader.parentElement !== dtPanel && dtHeader.parentElement.children.length <= 2) {
-                dtHeader.parentElement.style.setProperty('width', '100%', 'important');
-                dtHeader.parentElement.style.setProperty('max-width', '100%', 'important');
-            }
-            formatGridRow(dtHeader, true);
         }
 
         dtRows.forEach(r => {
