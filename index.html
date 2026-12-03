@@ -426,59 +426,7 @@
     })();
     </script>
     
-<script id="swing-guard-script">
-    (function() {
-        const SWING_BLACKLIST = {};
-        function applySwingGuard() {
-            const keys = Object.keys(SWING_BLACKLIST);
-            if (keys.length === 0) return;
 
-            let filteredCount = 0;
-            const rows = document.querySelectorAll('table tbody tr');
-            rows.forEach(tr => {
-                if (tr.closest('#daytrade-tab-panel')) return;
-                const text = tr.textContent || "";
-                for (const tk of keys) {
-                    const reg = new RegExp('\\b' + tk + '\\b');
-                    if (reg.test(text)) {
-                        tr.style.display = 'none';
-                        filteredCount++;
-                        break;
-                    }
-                }
-            });
-
-            const cards = document.querySelectorAll('div[class*="card"], div[class*="item"], article');
-            cards.forEach(card => {
-                if (card.closest('#daytrade-tab-panel') || card.offsetHeight > 450) return;
-                const text = card.textContent || "";
-                for (const tk of keys) {
-                    const reg = new RegExp('\\b' + tk + '\\b');
-                    if (reg.test(text)) {
-                        card.style.display = 'none';
-                        filteredCount++;
-                        break;
-                    }
-                }
-            });
-
-            const banner = document.getElementById('data-sync-banner');
-            if (banner && filteredCount > 0 && !document.getElementById('swing-guard-note')) {
-                const note = document.createElement('div');
-                note.id = 'swing-guard-note';
-                note.style.cssText = 'padding:8px 18px;background:rgba(56,189,248,0.12);border:1px solid #38bdf8;border-left:5px solid #38bdf8;border-radius:8px;color:#e0f2fe;font-size:0.86rem;';
-                note.innerHTML = '<strong>🛡️ 波段與衝刺防殺過濾已啟動：</strong>本次已自動剔除 <strong>' + filteredCount + '</strong> 筆存在「長上影線、5MA乖離 &gt; 8%、J值 &gt; 105 或高檔KD死叉」之高風險標的。';
-                banner.appendChild(note);
-            }
-        }
-
-        if (document.readyState === 'loading') {
-            document.addEventListener('DOMContentLoaded', applySwingGuard);
-        } else {
-            applySwingGuard();
-        }
-    })();
-    </script><!-- end-swing-guard -->
 <!-- mobile-rwd-enhancer -->
     <style>
     @media (max-width: 768px) {
@@ -701,5 +649,47 @@
         observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
     })();
     </script><!-- end-all-tabs-kdj -->
+<script id="swing-guard-script">
+    (function() {
+        const SWING_BLACKLIST = {"1416": "5MA乖離過熱(+8.5%)", "5880": "長上影線倒貨", "4977": "長上影線倒貨", "6190": "5MA乖離過熱(+14.2%)、J值破百過熱(105.8)", "2484": "5MA乖離過熱(+15.2%)、J值破百過熱(113.9)", "6609": "5MA乖離過熱(+13.2%)", "3017": "5MA乖離過熱(+9.7%)、J值破百過熱(109.4)", "2453": "5MA乖離過熱(+9.7%)、J值破百過熱(105.7)", "6147": "5MA乖離過熱(+12.8%)、J值破百過熱(107.9)", "6152": "5MA乖離過熱(+11.6%)", "2308": "J值破百過熱(101.7)", "3016": "5MA乖離過熱(+9.1%)", "2485": "5MA乖離過熱(+19.7%)、J值破百過熱(120.7)", "2491": "5MA乖離過熱(+11.3%)", "3374": "5MA乖離過熱(+9.3%)", "3406": "5MA乖離過熱(+8.5%)", "3189": "5MA乖離過熱(+9.4%)", "4155": "實體長黑K", "2337": "5MA乖離過熱(+10.4%)", "3029": "5MA乖離過熱(+14.2%)、J值破百過熱(105.0)", "2492": "5MA乖離過熱(+15.4%)、J值破百過熱(112.2)", "2486": "長上影線倒貨", "7717": "5MA乖離過熱(+11.9%)、J值破百過熱(113.9)", "3149": "5MA乖離過熱(+14.4%)", "6794": "5MA乖離過熱(+10.2%)、J值破百過熱(103.0)", "6182": "5MA乖離過熱(+9.9%)", "2327": "5MA乖離過熱(+9.3%)、J值破百過熱(100.2)", "2455": "5MA乖離過熱(+13.7%)、J值破百過熱(105.4)", "8150": "5MA乖離過熱(+8.9%)", "2468": "5MA乖離過熱(+9.8%)", "5475": "5MA乖離過熱(+12.9%)、J值破百過熱(101.2)", "2454": "5MA乖離過熱(+8.4%)", "2332": "J值破百過熱(117.2)", "6140": "5MA乖離過熱(+13.6%)、J值破百過熱(103.4)", "1808": "5MA乖離過熱(+10.5%)、J值破百過熱(114.6)", "4958": "5MA乖離過熱(+12.0%)、J值破百過熱(103.7)", "2905": "實體長黑K", "6949": "5MA乖離過熱(+8.9%)", "3576": "5MA乖離過熱(+10.7%)", "2481": "5MA乖離過熱(+8.9%)", "1605": "長上影線倒貨", "3006": "5MA乖離過熱(+9.7%)", "4967": "實體長黑K", "6209": "5MA乖離過熱(+8.4%)", "3167": "5MA乖離過熱(+12.0%)、J值破百過熱(109.9)", "6962": "實體長黑K、高檔KD死叉(60.7/64.9)", "6285": "5MA乖離過熱(+10.2%)、J值破百過熱(100.9)", "2034": "實體長黑K", "2395": "J值破百過熱(100.8)", "3048": "實體長黑K", "2356": "J值破百過熱(106.9)", "1476": "長上影線倒貨", "6443": "5MA乖離過熱(+8.9%)、J值破百過熱(110.9)", "4526": "5MA乖離過熱(+17.3%)", "4903": "5MA乖離過熱(+11.4%)", "2382": "長上影線倒貨", "3711": "5MA乖離過熱(+8.0%)", "6669": "長上影線倒貨、5MA乖離過熱(+9.6%)、J值破百過熱(110.3)", "2355": "5MA乖離過熱(+15.1%)、J值破百過熱(113.5)", "2340": "5MA乖離過熱(+10.0%)", "2426": "5MA乖離過熱(+12.2%)", "2368": "5MA乖離過熱(+8.3%)、J值破百過熱(114.5)", "3704": "實體長黑K", "2383": "5MA乖離過熱(+10.3%)、J值破百過熱(116.3)", "6456": "5MA乖離過熱(+9.3%)", "4533": "5MA乖離過熱(+14.0%)、J值破百過熱(121.3)", "3264": "5MA乖離過熱(+10.3%)、J值破百過熱(102.8)", "4906": "長上影線倒貨", "2344": "5MA乖離過熱(+13.4%)、J值破百過熱(112.5)", "1102": "長上影線倒貨", "3715": "5MA乖離過熱(+12.3%)、J值破百過熱(107.2)", "3701": "5MA乖離過熱(+15.8%)", "2351": "5MA乖離過熱(+9.8%)", "2345": "5MA乖離過熱(+13.1%)、J值破百過熱(101.1)", "7765": "5MA乖離過熱(+9.3%)", "8046": "5MA乖離過熱(+8.6%)", "2543": "實體長黑K", "3105": "5MA乖離過熱(+15.8%)、J值破百過熱(108.8)", "6257": "5MA乖離過熱(+8.8%)、J值破百過熱(100.6)", "1504": "J值破百過熱(109.3)", "2409": "長上影線倒貨", "3717": "實體長黑K", "3702": "長上影線倒貨", "2408": "5MA乖離過熱(+9.9%)", "6108": "5MA乖離過熱(+10.8%)", "2352": "長上影線倒貨", "2385": "5MA乖離過熱(+8.5%)、J值破百過熱(102.3)", "4938": "J值破百過熱(109.0)", "2834": "長上影線倒貨", "4909": "5MA乖離過熱(+12.3%)", "2439": "長上影線倒貨", "2404": "實體長黑K", "3518": "5MA乖離過熱(+17.4%)、J值破百過熱(121.8)", "3691": "5MA乖離過熱(+16.9%)、J值破百過熱(120.6)", "6925": "5MA乖離過熱(+15.6%)、J值破百過熱(105.0)", "3685": "5MA乖離過熱(+10.4%)、J值破百過熱(111.9)", "1709": "5MA乖離過熱(+9.0%)", "3042": "5MA乖離過熱(+9.0%)、J值破百過熱(108.8)", "2360": "5MA乖離過熱(+10.1%)", "2406": "5MA乖離過熱(+8.3%)", "2412": "長上影線倒貨", "6112": "5MA乖離過熱(+9.7%)", "2413": "5MA乖離過熱(+17.0%)、J值破百過熱(108.5)", "5340": "5MA乖離過熱(+13.2%)", "6488": "5MA乖離過熱(+15.0%)、J值破百過熱(114.8)", "6271": "5MA乖離過熱(+15.3%)、J值破百過熱(115.4)", "2201": "長上影線倒貨", "3443": "實體長黑K", "2615": "J值破百過熱(106.2)", "5351": "5MA乖離過熱(+11.4%)", "3293": "J值破百過熱(101.1)", "3324": "5MA乖離過熱(+8.1%)", "6274": "J值破百過熱(104.2)", "5347": "J值破百過熱(110.6)", "3044": "J值破百過熱(107.0)", "2367": "5MA乖離過熱(+18.0%)、J值破百過熱(121.8)", "2603": "J值破百過熱(108.5)", "3441": "5MA乖離過熱(+19.8%)、J值破百過熱(107.3)", "6505": "J值破百過熱(105.5)", "8299": "5MA乖離過熱(+8.1%)、J值破百過熱(112.4)", "3624": "5MA乖離過熱(+10.5%)、J值破百過熱(106.4)", "6416": "5MA乖離過熱(+8.8%)、J值破百過熱(104.5)", "6614": "5MA乖離過熱(+9.1%)", "5309": "5MA乖離過熱(+12.0%)、J值破百過熱(100.4)", "3037": "5MA乖離過熱(+16.0%)、J值破百過熱(123.6)", "2498": "實體長黑K", "2103": "實體長黑K", "3221": "5MA乖離過熱(+15.9%)、J值破百過熱(114.1)", "6213": "5MA乖離過熱(+12.8%)、J值破百過熱(118.0)", "2465": "長上影線倒貨", "2317": "J值破百過熱(110.6)", "2471": "5MA乖離過熱(+8.1%)、J值破百過熱(103.6)", "2316": "5MA乖離過熱(+12.2%)、J值破百過熱(108.2)", "2855": "J值破百過熱(107.2)", "1569": "長上影線倒貨、5MA乖離過熱(+8.9%)", "5904": "長上影線倒貨", "8213": "5MA乖離過熱(+8.6%)、J值破百過熱(110.1)", "2851": "實體長黑K", "8415": "5MA乖離過熱(+11.4%)、J值破百過熱(104.6)", "4763": "長上影線倒貨", "2312": "5MA乖離過熱(+8.3%)、J值破百過熱(103.6)", "2449": "J值破百過熱(112.0)", "5483": "J值破百過熱(102.2)", "4979": "5MA乖離過熱(+13.5%)", "1815": "5MA乖離過熱(+13.1%)、J值破百過熱(100.4)", "2105": "J值破百過熱(104.9)", "5871": "長上影線倒貨", "1785": "J值破百過熱(103.2)", "5522": "J值破百過熱(124.2)", "3379": "5MA乖離過熱(+17.5%)、J值破百過熱(104.4)", "3231": "長上影線倒貨、J值破百過熱(109.9)", "2885": "J值破百過熱(106.8)", "2305": "長上影線倒貨、5MA乖離過熱(+10.8%)", "5457": "實體長黑K", "3026": "5MA乖離過熱(+14.5%)、J值破百過熱(107.6)", "2489": "5MA乖離過熱(+11.3%)、J值破百過熱(102.1)", "1802": "5MA乖離過熱(+11.4%)", "2890": "長上影線倒貨", "6214": "實體長黑K", "6770": "J值破百過熱(101.4)"};
+        function applySwingGuard() {
+            const keys = Object.keys(SWING_BLACKLIST);
+            if (keys.length === 0) return;
+
+            document.querySelectorAll('table tbody tr').forEach(tr => {
+                if (tr.closest('#daytrade-tab-panel') || tr.dataset.swingChecked) return;
+                tr.dataset.swingChecked = "1";
+                const text = tr.textContent || "";
+                const match = text.match(/\b(\d{4,6})\b/);
+                if (match && SWING_BLACKLIST[match[1]]) {
+                    tr.style.display = 'none';
+                    tr.dataset.swingFiltered = "1";
+                }
+            });
+
+            const filteredCount = document.querySelectorAll('table tbody tr[data-swing-filtered="1"]').length;
+            const banner = document.getElementById('data-sync-banner');
+            if (banner && filteredCount > 0) {
+                let note = document.getElementById('swing-guard-note');
+                if (!note) {
+                    note = document.createElement('div');
+                    note.id = 'swing-guard-note';
+                    note.style.cssText = 'padding:8px 18px;background:rgba(56,189,248,0.12);border:1px solid #38bdf8;border-left:5px solid #38bdf8;border-radius:8px;color:#e0f2fe;font-size:0.86rem;';
+                    banner.appendChild(note);
+                }
+                note.innerHTML = '<strong>🛡️ 波段與衝刺防殺過濾已啟動：</strong>本次已自動剔除 <strong>' + filteredCount + '</strong> 筆存在「J值 &gt; 100 過熱、長上影線、5MA乖離 &gt; 8% 或高檔KD死叉」之高風險標的。';
+            }
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', applySwingGuard);
+        } else {
+            applySwingGuard();
+        }
+
+        const observer = new MutationObserver(() => applySwingGuard());
+        observer.observe(document.body || document.documentElement, { childList: true, subtree: true });
+    })();
+    </script><!-- end-swing-guard -->
 </body>
 </html>
