@@ -463,11 +463,11 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 if (!headerRow) return;
 
                 // 統一設定 7 欄比例，確保不擠壓右側「Tick 對齊當沖限價參考」與「昨低防守」
-                const gridCols7 = '175px 78px 102px 135px 105px minmax(310px, 1fr) 76px';
+                const gridCols7 = '215px 76px 96px 150px 105px minmax(295px, 1fr) 72px';
                 const applyRowAlign = (rEl, isHeader) => {
                     rEl.style.display = 'grid';
                     rEl.style.gridTemplateColumns = gridCols7;
-                    rEl.style.columnGap = '8px';
+                    rEl.style.columnGap = '14px';
                     rEl.style.alignItems = 'center';
                     rEl.style.paddingLeft = '18px';
                     rEl.style.paddingRight = '18px';
