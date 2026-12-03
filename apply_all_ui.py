@@ -449,6 +449,79 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
         observer.disconnect();
         try {
             setupDaytradeTab();
+
+            // 為「盤前當沖」表格加上 100 分制「當沖信心值」欄位並依分數由高到低排序
+            document.querySelectorAll("table").forEach(tbl => {
+                const headTxt = tbl.querySelector("thead") ? tbl.querySelector("thead").textContent : "";
+                if (!headTxt.includes("突破買進") && !headTxt.includes("量比")) return;
+                const theadRow = tbl.querySelector("thead tr");
+                const tbody = tbl.querySelector("tbody");
+                if (!theadRow || !tbody) return;
+
+                if (!theadRow.textContent.includes("信心")) {
+                    const th = document.createElement("th");
+                    th.textContent = "當沖信心值";
+                    th.style.cssText = "padding:12px 10px;text-align:center;color:#94a3b8;font-size:12px;font-weight:600;";
+                    const refTh = theadRow.children[2] || null;
+                    theadRow.insertBefore(th, refTh);
+                }
+
+                const rows = Array.from(tbody.querySelectorAll("tr"));
+                const scoredRows = rows.map(tr => {
+                    const existingCell = tr.querySelector(".dt-conf-cell");
+                    if (existingCell) {
+                        const m = existingCell.textContent.match(/(\d+)/);
+                        return { tr, score: m ? parseInt(m[1], 10) : 70 };
+                    }
+                    const rowTxt = tr.textContent;
+                    const vrMatch = rowTxt.match(/(\d+\.\d+)x/);
+                    const vr = vrMatch ? parseFloat(vrMatch[1]) : 1.5;
+
+                    let score = 55;
+                    let badgeTxt = "⚡量能啟動";
+                    let badgeColor = "#38bdf8";
+                    if (vr >= 1.5 && vr <= 3.5) {
+                        score += 24;
+                        badgeTxt = "🔥黃金量比";
+                        badgeColor = "#34d399";
+                    } else if (vr > 3.5 && vr <= 6.0) {
+                        score += 18;
+                        badgeTxt = "🚀主力強攻";
+                        badgeColor = "#fbbf24";
+                    } else if (vr > 6.0) {
+                        score += 8;
+                        badgeTxt = "⚠️爆量防洗";
+                        badgeColor = "#f87171";
+                    } else {
+                        score += 12;
+                    }
+                    // 結合現有排名動能微調，確保區辨度
+                    const rankMatch = tr.children[0] ? tr.children[0].textContent.trim().match(/^(\d+)/) : null;
+                    const origRank = rankMatch ? parseInt(rankMatch[1], 10) : 3;
+                    score = Math.min(96, Math.max(58, score + Math.max(0, 6 - origRank * 2)));
+
+                    const td = document.createElement("td");
+                    td.className = "dt-conf-cell";
+                    td.style.cssText = "padding:12px 10px;text-align:center;vertical-align:middle;";
+                    td.innerHTML = `<div style="display:inline-block;background:rgba(30,41,59,0.9);border:1px solid rgba(148,163,184,0.25);border-radius:8px;padding:4px 10px;font-weight:700;color:#f8fafc;font-size:14px;">${score}</div><div style="font-size:11px;color:${badgeColor};margin-top:3px;font-weight:600;">${badgeTxt}</div>`;
+                    const refTd = tr.children[2] || null;
+                    tr.insertBefore(td, refTd);
+                    return { tr, score };
+                });
+
+                scoredRows.sort((a, b) => b.score - a.score);
+                scoredRows.forEach((item, idx) => {
+                    const firstTd = item.tr.children[0];
+                    if (firstTd) {
+                        const badge = Array.from(firstTd.querySelectorAll("span, div")).find(
+                            el => el.children.length === 0 && /^\d{1,2}$/.test(el.textContent.trim())
+                        );
+                        if (badge) badge.textContent = String(idx + 1);
+                    }
+                    tbody.appendChild(item.tr);
+                });
+            });
+
             enhanceSwingTables();
             document.querySelectorAll("table").forEach(tbl => {
                 if (!tbl.textContent.includes("信心總分")) return;

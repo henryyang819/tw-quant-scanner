@@ -1,3 +1,42 @@
+
+def calc_dt_confidence(vol_ratio, rsi6, rsi12, close_p, high_p, low_p, open_p, prev_ret_3d=0.0):
+    score = 50
+    tags = []
+    # 1. 量能點火 (最高 +25 / 過熱扣分)
+    if 1.5 <= vol_ratio <= 3.5:
+        score += 22
+        tags.append("🔥黃金量比")
+    elif 3.5 < vol_ratio <= 6.0:
+        score += 15
+        tags.append("⚡強勢爆量")
+    elif vol_ratio > 6.0:
+        score += 5
+        tags.append("⚠️天量防倒貨(-8)")
+    elif vol_ratio >= 1.1:
+        score += 10
+
+    # 2. 趨勢與雙 RSI 動能 (最高 +15)
+    if rsi6 > rsi12 and 58 <= rsi6 <= 82:
+        score += 15
+        tags.append("📈動能黃金區")
+    elif rsi6 > 88:
+        score += 4
+        tags.append("🔥RSI過熱(-6)")
+    elif rsi6 > rsi12:
+        score += 9
+
+    # 3. K棒收高與空間延續性 (最高 +13)
+    day_range = max(high_p - low_p, 0.01)
+    close_pos = (close_p - low_p) / day_range
+    if close_p > open_p and close_pos >= 0.80:
+        score += 13
+        tags.append("🕯️光頭收高")
+    elif close_p > open_p and close_pos >= 0.60:
+        score += 8
+
+    score = max(45, min(98, int(round(score))))
+    return score, " ".join(tags[:2])
+
 import os, re, json
 import pandas as pd
 from kdj_utils import calc_kdj
