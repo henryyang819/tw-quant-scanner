@@ -182,15 +182,15 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
         if (!firstTd) return;
         const candidates = firstTd.querySelectorAll('*');
         for (const el of candidates) {
-            if (el.children.length === 0 && /^\\s*\\d+\\s*$/.test(el.textContent)) {
-                el.textContent = String(newRank);
+            if (el.children.length === 0 && /^[0-9]+$/.test((el.textContent || "").trim())) {
+                (el.textContent || "").trim() = String(newRank);
                 return;
             }
         }
         const walker = document.createTreeWalker(firstTd, NodeFilter.SHOW_TEXT, null, false);
         let node;
         while ((node = walker.nextNode())) {
-            if (/^\\s*\\d+\\s*$/.test(node.nodeValue)) {
+            if (/^[0-9]+$/.test(node.nodeValue)) {
                 node.nodeValue = String(newRank);
                 return;
             }
@@ -201,7 +201,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
         if (document.getElementById('daytrade-nav-btn')) return;
         const btns = Array.from(document.querySelectorAll('button, a, div[role="tab"], li, div'));
         const sprintBtn = btns.find(el => {
-            const txt = (el.textContent || "").trim();
+            const txt = ((el.textContent || "").trim() || "").trim();
             return txt.includes('強勢衝刺') && txt.length <= 20 && el.parentElement && el.parentElement.children.length >= 2;
         });
         if (!sprintBtn) return;
@@ -212,7 +212,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
         tabGroup.style.alignItems = 'center';
         tabGroup.style.flexShrink = '0';
 
-        const siblingBtns = Array.from(tabGroup.children).filter(el => (el.textContent || "").trim().length > 0);
+        const siblingBtns = Array.from(tabGroup.children).filter(el => ((el.textContent || "").trim() || "").trim().length > 0);
         if (siblingBtns.length < 2) return;
         siblingBtns.forEach(b => {
             b.style.whiteSpace = 'nowrap';
@@ -323,7 +323,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
             if (rows.length === 0) return;
 
             const isSprint = Array.from(document.querySelectorAll('button, div')).some(el => {
-                const t = (el.textContent || "").trim();
+                const t = ((el.textContent || "").trim() || "").trim();
                 const bg = window.getComputedStyle(el).backgroundColor;
                 return t.includes('強勢衝刺') && t.length <= 20 && bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
             });
@@ -382,7 +382,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 // 3. 以「買限價」為基準重新計算前兩頁的 +5%、+8%、+10%、-3.5%、-4.5% 並對齊台股 Tick
                 if (!tr.dataset.limitRecalculated) {
                     const limitSpan = Array.from(tr.querySelectorAll('span, div')).find(el =>
-                        el.children.length === 0 && /買限\s*[≤<=]\s*([\d.]+)/.test(el.textContent || "")
+                        el.children.length === 0 && /買限\s*[≤<=]\s*([\d.]+)/.test((el.textContent || "").trim() || "")
                     );
                     if (limitSpan) {
                         const mLim = (limitSpan.textContent || "").match(/買限\s*[≤<=]\s*([\d.]+)/);
@@ -467,7 +467,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 // (A) 強制重編前兩頁（「穩健波段」與「強勢衝刺」）所有可見與隱藏列表的圓圈編號為連續 1, 2, 3, 4...
                 const fixSwingBadges = () => {
                     const verifyBtns = Array.from(document.querySelectorAll('a, button, span, div')).filter(
-                        el => el.children.length === 0 && el.textContent.includes('檢核圖表')
+                        el => el.children.length === 0 && (el.textContent || "").trim().includes('檢核圖表')
                     );
                     const rowList = [];
                     verifyBtns.forEach(btn => {
@@ -492,7 +492,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                             const firstCol = r.children[0];
                             if (!firstCol) return;
                             const badge = Array.from(firstCol.querySelectorAll('span, div')).find(
-                                el => el.children.length === 0 && /^\d{1,2}$/.test(el.textContent.trim())
+                                el => el.children.length === 0 && /^\d{1,2}$/.test((el.textContent || "").trim().trim())
                             );
                             if (badge && badge.textContent.trim() !== String(idx + 1)) {
                                 badge.textContent = String(idx + 1);
@@ -510,9 +510,9 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 const allEls = Array.from(document.querySelectorAll('div, tr, header'));
                 const swingHeader = allEls.find(el =>
                     el.children.length >= 5 &&
-                    el.textContent.includes('排名 / 標的') &&
-                    el.textContent.includes('信心總分') &&
-                    !el.textContent.includes('檢核圖表')
+                    (el.textContent || "").trim().includes('排名 / 標的') &&
+                    (el.textContent || "").trim().includes('信心總分') &&
+                    !(el.textContent || "").trim().includes('檢核圖表')
                 );
 
                 let hdrFont = { fontSize: '13px', fontWeight: '600', color: '#94a3b8' };
@@ -527,9 +527,9 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
 
                 if (sampleSwingRow) {
                     const col0Leaves = Array.from(sampleSwingRow.children[0].querySelectorAll('span, div')).filter(
-                        el => el.children.length === 0 && el.textContent.trim().length > 0
+                        el => el.children.length === 0 && (el.textContent || "").trim().trim().length > 0
                     );
-                    const cEl = col0Leaves.find(el => /^\d{4}$/.test(el.textContent.trim()));
+                    const cEl = col0Leaves.find(el => /^\d{4}$/.test((el.textContent || "").trim().trim()));
                     if (cEl) {
                         const csC = window.getComputedStyle(cEl);
                         codeFont = { fontSize: csC.fontSize, fontWeight: csC.fontWeight };
@@ -549,9 +549,9 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 const dtHeader = allEls.find(el =>
                     el.children.length >= 5 &&
                     el.children.length <= 7 &&
-                    el.textContent.includes('昨收價') &&
-                    el.textContent.includes('昨低防守') &&
-                    !el.textContent.includes('突破')
+                    (el.textContent || "").trim().includes('昨收價') &&
+                    (el.textContent || "").trim().includes('昨低防守') &&
+                    !(el.textContent || "").trim().includes('突破')
                 );
                 if (!dtHeader) return;
 
@@ -613,9 +613,9 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
 
                 const dataRows = allEls.filter(el =>
                     (el.children.length === 6 || el.children.length === 7) &&
-                    el.textContent.includes('量比') &&
-                    el.textContent.includes('突破') &&
-                    !el.textContent.includes('昨收價')
+                    (el.textContent || "").trim().includes('量比') &&
+                    (el.textContent || "").trim().includes('突破') &&
+                    !(el.textContent || "").trim().includes('昨收價')
                 );
                 if (dataRows.length === 0) return;
 
@@ -626,10 +626,10 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                     const firstCol = row.children[0];
                     if (firstCol) {
                         const leaves = Array.from(firstCol.querySelectorAll('span, div')).filter(
-                            el => el.children.length === 0 && el.textContent.trim().length > 0
+                            el => el.children.length === 0 && (el.textContent || "").trim().trim().length > 0
                         );
                         leaves.forEach(el => {
-                            const txt = el.textContent.trim();
+                            const txt = (el.textContent || "").trim().trim();
                             if (/^\d{1,2}$/.test(txt) || txt.includes('振幅') || txt.includes('量比')) return;
                             if (/^\d{4}$/.test(txt)) {
                                 el.style.setProperty('font-size', codeFont.fontSize, 'important');
@@ -656,7 +656,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                         let refPillPad = '4px 10px';
                         if (sampleSwingRow && sampleSwingRow.children[5]) {
                             const refPill = Array.from(sampleSwingRow.children[5].querySelectorAll('span, div')).find(
-                                el => el.children.length === 0 && el.textContent.includes('買限')
+                                el => el.children.length === 0 && (el.textContent || "").trim().includes('買限')
                             );
                             if (refPill) {
                                 const csP = window.getComputedStyle(refPill);
@@ -666,10 +666,10 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                         }
                         Array.from(pillCol.querySelectorAll('span, div')).forEach(el => {
                             if (el.children.length === 0) {
-                                let t = el.textContent.trim();
+                                let t = (el.textContent || "").trim().trim();
                                 t = t.replace('停利 +3.0%(含稅費)', '+3%');
                                 t = t.replace('停損 -1.5%', '-1.5%');
-                                el.textContent = t;
+                                (el.textContent || "").trim() = t;
                                 el.style.setProperty('font-size', refPillSize, 'important');
                                 el.style.setProperty('padding', refPillPad, 'important');
                                 el.style.fontWeight = '700';
@@ -755,7 +755,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                     const firstCol = item.row.children[0];
                     if (firstCol) {
                         const badge = Array.from(firstCol.querySelectorAll('span, div')).find(
-                            el => el.children.length === 0 && /^\d{1,2}$/.test(el.textContent.trim())
+                            el => el.children.length === 0 && /^\d{1,2}$/.test((el.textContent || "").trim().trim())
                         );
                         if (badge) badge.textContent = String(idx + 1);
                     }
@@ -790,7 +790,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                     if (firstTd) {
                         // 尋找第一欄裡代表排名的葉節點數字 (1~99)
                         const leafNums = Array.from(firstTd.querySelectorAll('span, div, td')).filter(
-                            el => el.children.length === 0 && /^\d{1,2}$/.test(el.textContent.trim())
+                            el => el.children.length === 0 && /^\d{1,2}$/.test((el.textContent || "").trim().trim())
                         );
                         if (leafNums.length > 0) {
                             leafNums[0].textContent = newRank;
