@@ -1090,30 +1090,50 @@
         const st = document.createElement('style');
         st.id = 'clean-3tabs-css';
         st.textContent = `
+            /* 1. 鎖定前兩頁表格為 fixed 等寬比例，切換 +5% 與 +10% 時欄位位置 0 像素位移 */
+            table {
+                table-layout: fixed !important;
+                width: 100% !important;
+            }
+            table th:nth-child(1), table td:nth-child(1) { width: 23% !important; }
+            table th:nth-child(2), table td:nth-child(2) { width: 8% !important; }
+            table th:nth-child(3), table td:nth-child(3) { width: 9% !important; }
+            table th:nth-child(4), table td:nth-child(4) { width: 11% !important; }
+            table th:nth-child(5), table td:nth-child(5) { width: 14% !important; }
+            table th:nth-child(6), table td:nth-child(6) { width: 26% !important; }
+            table th:nth-child(7), table td:nth-child(7) { width: 9% !important; }
+
+            /* 2. 全站三頁統一表頭字體與置中對齊 */
             table th {
                 text-align: center !important;
                 white-space: nowrap !important;
                 vertical-align: middle !important;
+                font-size: 13px !important;
+                font-weight: 600 !important;
             }
             table th:first-child {
                 text-align: left !important;
             }
             table td {
                 vertical-align: middle !important;
-            }
-            table td:nth-child(1) {
-                min-width: 225px !important;
-                white-space: nowrap !important;
-            }
-            table td:nth-child(3),
-            table td:nth-child(4),
-            table td:last-child {
                 white-space: nowrap !important;
             }
             table th:nth-child(6),
             table td:nth-child(6) {
-                min-width: 250px !important;
                 text-align: center !important;
+            }
+
+            /* 3. 統一前兩頁數值欄位與膠囊字體大小 */
+            table td:nth-child(2),
+            table td:nth-child(3),
+            table td:nth-child(4),
+            table td:nth-child(5) {
+                font-size: 14px !important;
+                font-weight: 700 !important;
+            }
+            table td:nth-child(6) span,
+            table td:nth-child(6) div {
+                font-size: 12px !important;
             }
         `;
         document.head.appendChild(st);
@@ -1186,8 +1206,8 @@
         // 若表頭有 7 欄（含當沖信心值）用 7 欄比例，若為 6 欄則用 6 欄比例，確保表頭與資料列欄數完全一致
         const colCount = dtRows.length > 0 ? dtRows[0].children.length : (dtHeader ? dtHeader.children.length : 7);
         const gridTemplate = colCount === 7
-            ? '225px 80px 96px 145px 110px 1fr 80px'
-            : '235px 85px 155px 115px 1fr 85px';
+            ? '23% 8% 9% 14% 11% 26% 9%'
+            : '24% 9% 15% 12% 30% 10%';
 
         const formatGridRow = (rowEl, isHeader) => {
             if (!rowEl) return;
