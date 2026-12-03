@@ -91,7 +91,7 @@ def build_daytrade_panel_html():
                 <td style="padding:16px 14px;text-align:left;white-space:nowrap;">
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">
                         <span style="padding:4px 9px;border-radius:6px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:0.8rem;font-weight:600;">突破 ≥ {item['breakout']}</span>
-                        <span style="padding:4px 9px;border-radius:6px;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.38);color:#fda4af;font-size:0.8rem;font-weight:700;">停利 +2.5% {item['tp']}</span>
+                        <span style="padding:4px 9px;border-radius:6px;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.38);color:#fda4af;font-size:0.8rem;font-weight:700;">停利 +3.0% {item['tp']}</span>
                         <span style="padding:4px 9px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.38);color:#6ee7b7;font-size:0.8rem;font-weight:700;">停損 -1.5% {item['sl']}</span>
                     </div>
                 </td>
@@ -374,6 +374,41 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                                     tds[2].appendChild(badge);
                                 }
                             }
+                        }
+                    }
+                }
+
+
+                // 3. 以「買限價」為基準重新計算前兩頁的 +5%、+8%、+10%、-3.5%、-4.5% 並對齊台股 Tick
+                if (!tr.dataset.limitRecalculated) {
+                    const limitSpan = Array.from(tr.querySelectorAll('span, div')).find(el =>
+                        el.children.length === 0 && /買限\s*[≤<=]\s*([\d.]+)/.test(el.textContent || "")
+                    );
+                    if (limitSpan) {
+                        const mLim = (limitSpan.textContent || "").match(/買限\s*[≤<=]\s*([\d.]+)/);
+                        if (mLim) {
+                            const buyLimit = parseFloat(mLim[1]);
+                            const alignTwTick = (p) => {
+                                let step = 0.01;
+                                if (p >= 1000) step = 5.0;
+                                else if (p >= 500) step = 1.0;
+                                else if (p >= 100) step = 0.5;
+                                else if (p >= 50) step = 0.1;
+                                else if (p >= 10) step = 0.05;
+                                return Number((Math.round(p / step) * step).toFixed(2));
+                            };
+                            Array.from(tr.querySelectorAll('span, div')).forEach(pill => {
+                                if (pill === limitSpan || pill.children.length > 0) return;
+                                const txt = (pill.textContent || "").trim();
+                                const mPct = txt.match(/^([+-]\d+(?:\.\d+)?)%\s+[\d.]+$/);
+                                if (mPct) {
+                                    const pct = parseFloat(mPct[1]);
+                                    const newPrice = alignTwTick(buyLimit * (1 + pct / 100));
+                                    pill.textContent = `${mPct[1]}% ${newPrice}`;
+                                    pill.title = `已改以買限價 ${buyLimit} 為基準計算 (${mPct[1]}%)`;
+                                }
+                            });
+                            tr.dataset.limitRecalculated = "1";
                         }
                     }
                 }
