@@ -61,89 +61,97 @@ def build_daytrade_panel_html():
     rows_html = ""
     cards_html = ""
     if not dt_list:
-        rows_html = '<tr><td colspan="11" style="text-align:center;padding:24px;color:#94a3b8;">今日無同時通過「健康量增＋低乖離＋K≥D 且 J≤98＋強勢收紅」濾網之當沖標的，建議觀望。</td></tr>'
-        cards_html = '<div style="background:rgba(15,23,42,0.9);border:1px solid #334155;border-radius:10px;padding:18px;text-align:center;color:#94a3b8;font-size:0.88rem;">今日無符合嚴格濾網之當沖標的，建議觀望。</div>'
+        rows_html = '<tr><td colspan="8" style="text-align:center;padding:28px;color:#94a3b8;">今日無同時符合「站上雙均線＋收紅K＋K≥D 且 J≤96＋健康量增」之做多當沖標的，建議保留現金觀望。</td></tr>'
+        cards_html = '<div style="background:rgba(15,23,42,0.9);border:1px solid #334155;border-radius:10px;padding:18px;text-align:center;color:#94a3b8;font-size:0.88rem;">今日無符合做多濾網之當沖標的，建議觀望。</div>'
     else:
         for idx, item in enumerate(dt_list, 1):
-            kdj_str = f"{item.get('k', '-')}/{item.get('d', '-')}/{item.get('j', '-')}"
+            kdj_str = f"{item.get('k', '-')} / {item.get('d', '-')} / {item.get('j', '-')}"
+            display_name = item['name'] if item.get('name') else item['ticker']
+            display_code = item['ticker'] if item.get('name') else ""
             rows_html += f"""
-            <tr style="border-bottom:1px solid rgba(148,163,184,0.15);">
-                <td style="padding:12px 8px;font-weight:bold;color:#38bdf8;">#{idx}</td>
-                <td style="padding:12px 8px;font-weight:bold;">{item['ticker']} {item['name']}</td>
-                <td style="padding:12px 8px;text-align:right;">{item['close']}</td>
-                <td style="padding:12px 8px;text-align:right;color:#f59e0b;font-weight:bold;">{item['amp_5d']}%</td>
-                <td style="padding:12px 8px;text-align:right;color:#34d399;font-weight:bold;">{item['vol_ratio']}x</td>
-                <td style="padding:12px 8px;text-align:right;color:#c084fc;font-weight:bold;">{kdj_str}</td>
-                <td style="padding:12px 8px;text-align:right;color:#cbd5e1;">+{item.get('bias_5ma', 0)}% / {item.get('close_pos', 0)}%</td>
-                <td style="padding:12px 8px;text-align:right;color:#fbbf24;font-weight:bold;">{item['breakout']}</td>
-                <td style="padding:12px 8px;text-align:right;color:#94a3b8;">{item['support']}</td>
-                <td style="padding:12px 8px;text-align:right;color:#f87171;">{item['sl']}</td>
-                <td style="padding:12px 8px;text-align:right;color:#4ade80;font-weight:bold;">{item['tp']}</td>
+            <tr style="border-bottom:1px solid rgba(148,163,184,0.12);transition:background 0.15s;" onmouseover="this.style.background='rgba(30,41,59,0.45)'" onmouseout="this.style.background='transparent'">
+                <td style="padding:16px 14px;text-align:left;white-space:nowrap;">
+                    <div style="display:flex;align-items:center;gap:12px;">
+                        <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#1e293b;border:1px solid #334155;color:#cbd5e1;font-size:0.82rem;font-weight:700;flex-shrink:0;">{idx}</span>
+                        <div>
+                            <div style="display:flex;align-items:baseline;gap:7px;">
+                                <span style="font-size:1.05rem;font-weight:700;color:#f8fafc;">{display_name}</span>
+                                <span style="font-size:0.86rem;color:#94a3b8;font-family:monospace;">{display_code}</span>
+                            </div>
+                            <div style="display:flex;gap:6px;margin-top:5px;">
+                                <span style="font-size:0.72rem;padding:2px 7px;border-radius:5px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.3);color:#fbbf24;">5日振幅 {item['amp_5d']}%</span>
+                                <span style="font-size:0.72rem;padding:2px 7px;border-radius:5px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.3);color:#38bdf8;">量比 {item['vol_ratio']}x</span>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+                <td style="padding:16px 12px;text-align:right;font-size:1.05rem;font-weight:700;color:#f8fafc;white-space:nowrap;">{item['close']:.2f}</td>
+                <td style="padding:16px 12px;text-align:center;color:#c084fc;font-weight:700;font-size:0.95rem;white-space:nowrap;">{kdj_str}</td>
+                <td style="padding:16px 12px;text-align:center;color:#cbd5e1;font-size:0.88rem;white-space:nowrap;">+{item.get('bias_5ma', 0)}% / {item.get('close_pos', 0)}%</td>
+                <td style="padding:16px 14px;text-align:left;white-space:nowrap;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span style="padding:4px 9px;border-radius:6px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:0.8rem;font-weight:600;">突破 ≥ {item['breakout']}</span>
+                        <span style="padding:4px 9px;border-radius:6px;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.38);color:#fda4af;font-size:0.8rem;font-weight:700;">停利 +2.5% {item['tp']}</span>
+                        <span style="padding:4px 9px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.38);color:#6ee7b7;font-size:0.8rem;font-weight:700;">停損 -1.5% {item['sl']}</span>
+                    </div>
+                </td>
+                <td style="padding:16px 12px;text-align:right;color:#94a3b8;font-size:0.88rem;white-space:nowrap;">{item['support']}</td>
             </tr>"""
             cards_html += f"""
             <div style="background:rgba(15,23,42,0.92);border:1px solid #334155;border-radius:12px;padding:14px;color:#f8fafc;">
                 <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;padding-bottom:10px;margin-bottom:10px;">
-                    <div>
-                        <span style="background:rgba(56,189,248,0.18);color:#38bdf8;font-weight:bold;padding:2px 8px;border-radius:6px;font-size:0.82rem;margin-right:6px;">#{idx}</span>
-                        <span style="font-weight:bold;font-size:1.05rem;">{item['ticker']} {item['name']}</span>
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:#1e293b;border:1px solid #334155;color:#cbd5e1;font-size:0.8rem;font-weight:700;">{idx}</span>
+                        <span style="font-weight:700;font-size:1.05rem;">{display_name}</span>
+                        <span style="font-size:0.85rem;color:#94a3b8;font-family:monospace;">{display_code}</span>
                     </div>
                     <div style="text-align:right;">
-                        <span style="font-size:0.78rem;color:#94a3b8;">昨收</span>
-                        <div style="font-weight:bold;font-size:1rem;">{item['close']}</div>
+                        <span style="font-size:0.75rem;color:#94a3b8;">昨收</span>
+                        <div style="font-weight:700;font-size:1rem;">{item['close']:.2f}</div>
                     </div>
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 8px;font-size:0.79rem;color:#cbd5e1;background:rgba(30,41,59,0.6);padding:8px 10px;border-radius:8px;margin-bottom:10px;">
-                    <span>5日振幅: <strong style="color:#f59e0b;">{item['amp_5d']}%</strong></span>
-                    <span>量比: <strong style="color:#34d399;">{item['vol_ratio']}x</strong></span>
+                    <span>5日振幅: <strong style="color:#fbbf24;">{item['amp_5d']}%</strong></span>
+                    <span>量比: <strong style="color:#38bdf8;">{item['vol_ratio']}x</strong></span>
                     <span>K/D/J: <strong style="color:#c084fc;">{kdj_str}</strong></span>
                     <span>乖離/收高: <strong>+{item.get('bias_5ma', 0)}% / {item.get('close_pos', 0)}%</strong></span>
                 </div>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:0.85rem;">
-                    <div style="background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.35);padding:8px 10px;border-radius:8px;">
-                        <div style="color:#fde68a;font-size:0.75rem;">🚀 昨高突破點</div>
-                        <div style="color:#fbbf24;font-weight:bold;font-size:1.05rem;margin-top:2px;">{item['breakout']}</div>
+                    <div style="background:rgba(30,41,59,0.85);border:1px solid #475569;padding:8px 10px;border-radius:8px;">
+                        <div style="color:#cbd5e1;font-size:0.75rem;">🚀 突破買進點</div>
+                        <div style="color:#f8fafc;font-weight:bold;font-size:1.05rem;margin-top:2px;">≥ {item['breakout']}</div>
                     </div>
-                    <div style="background:rgba(148,163,184,0.1);border:1px solid rgba(148,163,184,0.25);padding:8px 10px;border-radius:8px;">
+                    <div style="background:rgba(30,41,59,0.55);border:1px solid #334155;padding:8px 10px;border-radius:8px;">
                         <div style="color:#94a3b8;font-size:0.75rem;">🛡️ 昨低防守點</div>
-                        <div style="color:#e2e8f0;font-weight:bold;font-size:1.05rem;margin-top:2px;">{item['support']}</div>
+                        <div style="color:#cbd5e1;font-weight:bold;font-size:1.05rem;margin-top:2px;">{item['support']}</div>
                     </div>
-                    <div style="background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.35);padding:8px 10px;border-radius:8px;">
-                        <div style="color:#fecaca;font-size:0.75rem;">🛑 停損 (-1.5%)</div>
-                        <div style="color:#f87171;font-weight:bold;font-size:1.05rem;margin-top:2px;">{item['sl']}</div>
+                    <div style="background:rgba(244,63,94,0.14);border:1px solid rgba(244,63,94,0.4);padding:8px 10px;border-radius:8px;">
+                        <div style="color:#fda4af;font-size:0.75rem;">🎯 停利 (+2.5%)</div>
+                        <div style="color:#fb7185;font-weight:bold;font-size:1.05rem;margin-top:2px;">{item['tp']}</div>
                     </div>
-                    <div style="background:rgba(74,222,128,0.12);border:1px solid rgba(74,222,128,0.35);padding:8px 10px;border-radius:8px;">
-                        <div style="color:#bbf7d0;font-size:0.75rem;">🎯 停利 (+2.5%)</div>
-                        <div style="color:#4ade80;font-weight:bold;font-size:1.05rem;margin-top:2px;">{item['tp']}</div>
+                    <div style="background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.4);padding:8px 10px;border-radius:8px;">
+                        <div style="color:#6ee7b7;font-size:0.75rem;">🛑 停損 (-1.5%)</div>
+                        <div style="color:#34d399;font-weight:bold;font-size:1.05rem;margin-top:2px;">{item['sl']}</div>
                     </div>
                 </div>
             </div>"""
 
     return f"""
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:16px;">
-            <h2 style="margin:0;font-size:1.25rem;color:#fbbf24;">⚡ 盤前當沖雷達（KDJ 動能＋防隔日沖版）</h2>
-            <span style="font-size:0.83rem;background:rgba(30,41,59,0.9);border:1px solid #334155;padding:5px 12px;border-radius:20px;color:#cbd5e1;">濾網：K≥D 且 J≤98 ｜ 量比 1.5~4.5x ｜ 5MA乖離 ≤ 6.5% ｜ 紅K收高 ≥ 60%</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+            <div style="font-size:0.86rem;color:#94a3b8;">
+                做多當沖規則：<span style="color:#e2e8f0;">站上 5MA/20MA 且昨日收紅K</span> → <span style="color:#c084fc;">K≥D 且 J≤100</span> → <span style="color:#fbbf24;">突破昨高順勢做多（不做放空）</span>
+            </div>
         </div>
-        <div style="background:rgba(30,41,59,0.75);border-left:4px solid #fbbf24;padding:12px 16px;border-radius:6px;margin-bottom:18px;font-size:0.9rem;line-height:1.65;color:#e2e8f0;">
-            <strong>📋 防追高修正機制與開盤紀律：</strong><br>
-            1. <strong>四道防殺濾網：</strong>已整合 <strong>KDJ(9,3,3)</strong> 濾網（要求 K≥D 多頭開口且 <strong>J ≤ 98</strong> 防極端超買反轉），並剔除 5MA 乖離 &gt; 6.5%、量比 &gt; 4.5x 及長上影線股。<br>
-            2. <strong>開盤進場確認：</strong>09:00–09:15 觀察股價<strong>站穩「昨高突破點」</strong>且<strong>內外盤比 &gt; 1.2</strong> 再順勢切入，開高走低跌破開盤 15 分鐘低點直接放棄。<br>
-            3. <strong>風控與帳戶規則：</strong>觸及<strong>停損（-1.5%）</strong>無條件市價停損；達<strong>停利（+2.5%）</strong>分批獲利。現股當沖享證交稅減半；同日二次進出券商採「先進先出」計算均價。
-        </div>
-        <div class="dt-desktop-table-wrap" style="overflow-x:auto;background:rgba(15,23,42,0.85);border:1px solid #334155;border-radius:10px;">
+        <div class="dt-desktop-table-wrap" style="overflow-x:auto;background:rgba(15,23,42,0.85);border:1px solid #1e293b;border-radius:12px;">
             <table style="width:100%;border-collapse:collapse;font-size:0.9rem;color:#f8fafc;">
                 <thead>
-                    <tr style="background:rgba(30,41,59,0.95);color:#94a3b8;text-align:right;border-bottom:2px solid #334155;">
-                        <th style="padding:12px 8px;text-align:left;">排名</th>
-                        <th style="padding:12px 8px;text-align:left;">代號名稱</th>
-                        <th style="padding:12px 8px;">昨收</th>
-                        <th style="padding:12px 8px;">5日振幅</th>
-                        <th style="padding:12px 8px;">量比</th>
-                        <th style="padding:12px 8px;color:#c084fc;">K / D / J</th>
-                        <th style="padding:12px 8px;">5MA乖離/收高</th>
-                        <th style="padding:12px 8px;color:#fbbf24;">昨高突破</th>
-                        <th style="padding:12px 8px;">昨低防守</th>
-                        <th style="padding:12px 8px;color:#f87171;">停損(-1.5%)</th>
-                        <th style="padding:12px 8px;color:#4ade80;">停利(+2.5%)</th>
+                    <tr style="background:rgba(15,23,42,0.95);color:#94a3b8;border-bottom:1px solid #1e293b;font-size:0.84rem;">
+                        <th style="padding:14px 14px;text-align:left;">排名 / 標的</th>
+                        <th style="padding:14px 12px;text-align:right;">昨收價</th>
+                        <th style="padding:14px 12px;text-align:center;color:#c084fc;">K / D / J (9,3,3)</th>
+                        <th style="padding:14px 12px;text-align:center;">5MA乖離 / 收高</th>
+                        <th style="padding:14px 14px;text-align:left;">Tick 對齊當沖限價參考（紅利綠損）</th>
+                        <th style="padding:14px 12px;text-align:right;">昨低防守</th>
                     </tr>
                 </thead>
                 <tbody>{rows_html}</tbody>
