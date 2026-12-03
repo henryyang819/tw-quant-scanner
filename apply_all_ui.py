@@ -89,7 +89,7 @@ def build_daytrade_panel_html():
                 <td style="padding:16px 12px;text-align:center;color:#c084fc;font-weight:700;font-size:0.95rem;white-space:nowrap;">{kdj_str}</td>
                 <td style="padding:16px 12px;text-align:center;color:#cbd5e1;font-size:0.88rem;white-space:nowrap;">+{item.get('bias_5ma', 0)}% / {item.get('close_pos', 0)}%</td>
                 <td style="padding:16px 14px;text-align:left;white-space:nowrap;">
-                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">
                         <span style="padding:4px 9px;border-radius:6px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:0.8rem;font-weight:600;">突破 ≥ {item['breakout']}</span>
                         <span style="padding:4px 9px;border-radius:6px;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.38);color:#fda4af;font-size:0.8rem;font-weight:700;">停利 +2.5% {item['tp']}</span>
                         <span style="padding:4px 9px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.38);color:#6ee7b7;font-size:0.8rem;font-weight:700;">停損 -1.5% {item['sl']}</span>
@@ -137,7 +137,7 @@ def build_daytrade_panel_html():
             </div>"""
 
     return f"""
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:10px;margin-bottom:14px;">
             <div style="font-size:0.86rem;color:#94a3b8;">
                 做多當沖規則：<span style="color:#e2e8f0;">站上 5MA/20MA 且昨日收紅K</span> → <span style="color:#c084fc;">K≥D 且 J≤100</span> → <span style="color:#fbbf24;">突破昨高順勢做多（不做放空）</span>
             </div>
@@ -226,19 +226,27 @@ def run_all():
         }}
     }}
 
-    function setupDaytradeTab() {{
+    function setupDaytradeTab() {
         if (document.getElementById('daytrade-nav-btn')) return;
-        // 放寬比對：尋找包含「強勢衝刺」的 button 或可點擊標籤（即使內部包有 span/icon 也抓得到）
         const btns = Array.from(document.querySelectorAll('button, a, div[role="tab"], li, div'));
-        const sprintBtn = btns.find(el => {{
+        const sprintBtn = btns.find(el => {
             const txt = (el.textContent || "").trim();
             return txt.includes('強勢衝刺') && txt.length <= 20 && el.parentElement && el.parentElement.children.length >= 2;
-        }});
+        });
         if (!sprintBtn) return;
 
         const tabGroup = sprintBtn.parentElement;
+        tabGroup.style.display = 'inline-flex';
+        tabGroup.style.flexWrap = 'nowrap';
+        tabGroup.style.alignItems = 'center';
+        tabGroup.style.flexShrink = '0';
+
         const siblingBtns = Array.from(tabGroup.children).filter(el => (el.textContent || "").trim().length > 0);
         if (siblingBtns.length < 2) return;
+        siblingBtns.forEach(b => {
+            b.style.whiteSpace = 'nowrap';
+            b.style.flexShrink = '0';
+        });
 
         const dtBtn = sprintBtn.cloneNode(true);
         dtBtn.id = 'daytrade-nav-btn';
@@ -247,81 +255,81 @@ def run_all():
         dtBtn.className = siblingBtns[siblingBtns.length - 1].className.replace(/active|selected|bg-sky-500|bg-blue-500/gi, '').trim();
         dtBtn.style.backgroundColor = 'transparent';
         dtBtn.style.color = '#cbd5e1';
+        dtBtn.style.whiteSpace = 'nowrap';
+        dtBtn.style.flexShrink = '0';
         tabGroup.appendChild(dtBtn);
 
-        let container = tabGroup.parentElement;
-        let contentSiblings = [];
-        while (container && container !== document.body) {{
-            const blocks = Array.from(container.children).filter(el => el !== tabGroup && !el.contains(tabGroup) && el.offsetHeight > 40);
-            if (blocks.length >= 1) {{
-                contentSiblings = blocks;
+        // 找到包含 tabGroup 的最外層橫向控制列，將 dtPanel 插入在該橫向列「外面正下方」，與波段主表格完全同層級
+        let headerBar = tabGroup;
+        while (headerBar.parentElement && headerBar.parentElement !== document.body) {
+            const parent = headerBar.parentElement;
+            const hasTableInside = parent.querySelector('table') !== null;
+            if (hasTableInside) {
                 break;
-            }}
-            container = container.parentElement;
-        }}
+            }
+            headerBar = parent;
+        }
 
         const dtPanel = document.createElement('div');
         dtPanel.id = 'daytrade-tab-panel';
         dtPanel.style.display = 'none';
+        dtPanel.style.width = '100%';
+        dtPanel.style.clear = 'both';
         dtPanel.style.marginTop = '18px';
         dtPanel.innerHTML = DT_PANEL_HTML;
 
-        if (contentSiblings.length > 0) {{
-            const lastBlock = contentSiblings[contentSiblings.length - 1];
-            lastBlock.parentElement.insertBefore(dtPanel, lastBlock.nextSibling);
-        }} else {{
-            tabGroup.parentElement.appendChild(dtPanel);
-        }}
+        if (headerBar.parentElement) {
+            headerBar.parentElement.insertBefore(dtPanel, headerBar.nextSibling);
+        } else {
+            document.body.appendChild(dtPanel);
+        }
 
         const activeBg = window.getComputedStyle(siblingBtns[0]).backgroundColor;
         const activeColor = window.getComputedStyle(siblingBtns[0]).color;
-        let savedDisplays = [];
 
-        dtBtn.addEventListener('click', function(e) {{
+        dtBtn.addEventListener('click', function(e) {
             e.preventDefault();
             e.stopPropagation();
-            siblingBtns.forEach(b => {{
+            siblingBtns.forEach(b => {
                 b.style.backgroundColor = 'transparent';
                 b.style.color = '#cbd5e1';
-            }});
+            });
             dtBtn.style.backgroundColor = activeBg && activeBg !== 'rgba(0, 0, 0, 0)' ? activeBg : '#0284c7';
             dtBtn.style.color = activeColor || '#ffffff';
 
-            if (savedDisplays.length === 0) {{
-                savedDisplays = contentSiblings.map(el => el.style.display);
-            }}
-            contentSiblings.forEach(el => {{ el.style.display = 'none'; }});
-            // 額外確保所有非當沖表格及其外層包裹區塊一併隱藏，避免上下重疊
-            document.querySelectorAll('table').forEach(tbl => {{
-                if (!tbl.closest('#daytrade-tab-panel')) {{
-                    const wrap = tbl.parentElement || tbl;
-                    wrap.dataset.prevDisplay = wrap.style.display || '';
-                    wrap.style.display = 'none';
-                }}
-            }});
+            // 隱藏波段主表格及其外層卡片容器
+            document.querySelectorAll('table').forEach(tbl => {
+                if (!tbl.closest('#daytrade-tab-panel')) {
+                    let card = tbl;
+                    while (card.parentElement && card.parentElement !== dtPanel.parentElement && !card.parentElement.contains(tabGroup)) {
+                        card = card.parentElement;
+                    }
+                    card.dataset.prevDisplay = card.style.display || '';
+                    card.style.display = 'none';
+                }
+            });
             dtPanel.style.display = 'block';
-        }});
+        });
 
-        siblingBtns.forEach(b => {{
-            b.addEventListener('click', function() {{
+        siblingBtns.forEach(b => {
+            b.addEventListener('click', function() {
                 dtPanel.style.display = 'none';
                 dtBtn.style.backgroundColor = 'transparent';
                 dtBtn.style.color = '#cbd5e1';
                 b.style.backgroundColor = '';
                 b.style.color = '';
-                contentSiblings.forEach((el, i) => {{
-                    el.style.display = savedDisplays[i] !== undefined ? savedDisplays[i] : '';
-                }});
-                document.querySelectorAll('table').forEach(tbl => {{
-                    if (!tbl.closest('#daytrade-tab-panel')) {{
-                        const wrap = tbl.parentElement || tbl;
-                        wrap.style.display = wrap.dataset.prevDisplay || '';
-                    }}
-                }});
-                savedDisplays = [];
-            }}, true);
-        }});
-    }}
+                document.querySelectorAll('table').forEach(tbl => {
+                    if (!tbl.closest('#daytrade-tab-panel')) {
+                        let card = tbl;
+                        while (card.parentElement && card.parentElement !== dtPanel.parentElement && !card.parentElement.contains(tabGroup)) {
+                            card = card.parentElement;
+                        }
+                        card.style.display = card.dataset.prevDisplay || '';
+                    }
+                });
+            }, true);
+        });
+    }
 
     function enhanceSwingTables() {{
         document.querySelectorAll('table').forEach(table => {{
