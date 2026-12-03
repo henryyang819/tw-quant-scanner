@@ -699,71 +699,73 @@
 
 <script id="fix-swing-rank-sort">
 (function() {
-  function sortSwingLists() {
-    // 尋找所有包含「信心總分」標題的容器，其下方的資料列表
-    const allElements = Array.from(document.querySelectorAll('*'));
-    const headers = allElements.filter(el =>
-      el.children.length >= 4 &&
-      el.textContent.includes('排名 / 標的') &&
-      el.textContent.includes('信心總分')
-    );
+  function sortAllSwingTables() {
+    // 找出所有包含「信心總分」的表頭容器
+    const allNodes = Array.from(document.querySelectorAll('div, tr, section, table'));
+    allNodes.forEach(node => {
+      // 必須是直接包含「排名 / 標的」與「信心總分」且不包含多行資料的表頭列
+      const directText = Array.from(node.children).map(c => c.textContent.trim()).join('|');
+      if (!directText.includes('排名') || !directText.includes('信心總分')) return;
 
-    headers.forEach(headerEl => {
-      // 列表容器通常是標題列的下一個兄弟節點，或同一父層下的後續列表
-      let listContainer = headerEl.nextElementSibling;
-      if (!listContainer || listContainer.children.length === 0) {
-        if (headerEl.parentElement) {
-          const siblings = Array.from(headerEl.parentElement.children);
-          const idx = siblings.indexOf(headerEl);
-          listContainer = siblings.slice(idx + 1).find(el => el.children.length > 0);
-        }
+      // 找出表頭列緊接在後面的資料列（可能在 nextElementSibling 的子層，或是同層後面的兄弟節點）
+      let container = node.nextElementSibling;
+      let rows = [];
+      if (container && container.children.length >= 2) {
+        rows = Array.from(container.children);
+      } else if (node.parentElement) {
+        container = node.parentElement;
+        const siblings = Array.from(container.children);
+        const startIdx = siblings.indexOf(node);
+        rows = siblings.slice(startIdx + 1).filter(el => el.children && el.children.length >= 4);
       }
-      if (!listContainer) return;
 
-      const rows = Array.from(listContainer.children).filter(row => row.textContent.trim().length > 0);
       if (rows.length < 2) return;
 
-      const scoredRows = rows.map(row => {
-        const cols = Array.from(row.children);
-        // 信心總分位於第 3 欄（索引 2）
-        let score = 0;
-        if (cols.length >= 3) {
-          const m = cols[2].textContent.trim().match(/^(\d+)/);
-          if (m) score = parseInt(m[1], 10);
-        }
-        return { row, score };
-      });
-
-      // 確認有抓到有效分數才重排（避免誤動到盤前當沖列表）
-      if (scoredRows.every(item => item.score === 0)) return;
-
-      scoredRows.sort((a, b) => b.score - a.score);
-
-      scoredRows.forEach((item, index) => {
-        const newRank = String(index + 1);
-        const firstCol = item.row.children[0];
-        if (firstCol) {
-          // 找到左側圓圈數字節點並更新為 1, 2, 3...
-          const walker = document.createTreeWalker(firstCol, NodeFilter.SHOW_TEXT, null);
-          let node;
-          while ((node = walker.nextNode())) {
-            const txt = node.nodeValue.trim();
-            if (/^\d{1,2}$/.test(txt)) {
-              node.nodeValue = node.nodeValue.replace(txt, newRank);
+      const parsed = rows.map(r => {
+        const cols = Array.from(r.children);
+        // 尋找包含分數的欄位（第 3 欄或含有 J極熱/J偏熱 或純兩位數分數的欄位）
+        let score = -1;
+        for (let i = 1; i < Math.min(cols.length, 5); i++) {
+          const txt = cols[i].textContent.trim();
+          // 排除昨收價（有小數點）與 RSI（有斜線 /）
+          if (!txt.includes('.') && !txt.includes('/')) {
+            const m = txt.match(/(\d{2,3})/);
+            if (m) {
+              score = parseInt(m[1], 10);
               break;
             }
           }
         }
-        listContainer.appendChild(item.row);
+        return { el: r, score };
+      });
+
+      if (parsed.filter(p => p.score > 0).length < 2) return;
+
+      // 依信心總分由高到低排序
+      parsed.sort((a, b) => b.score - a.score);
+
+      parsed.forEach((item, idx) => {
+        const newRank = String(idx + 1);
+        const firstCol = item.el.children[0];
+        if (firstCol) {
+          // 精準更新最左側圓圈裡的數字（1~99）
+          const targets = [firstCol, ...Array.from(firstCol.querySelectorAll('*'))];
+          for (const t of targets) {
+            if (t.children.length === 0 && /^\d{1,2}$/.test(t.textContent.trim())) {
+              t.textContent = newRank;
+              break;
+            }
+          }
+        }
+        container.appendChild(item.el);
       });
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(sortSwingLists, 50));
-  } else {
-    setTimeout(sortSwingLists, 50);
-  }
+  // 頁面載入後與切換頁籤點擊時都立即執行確保排序正確
+  window.addEventListener('load', () => setTimeout(sortAllSwingTables, 80));
+  document.addEventListener('DOMContentLoaded', () => setTimeout(sortAllSwingTables, 80));
+  document.addEventListener('click', () => setTimeout(sortAllSwingTables, 50));
 })();
 </script>
 

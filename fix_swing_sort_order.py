@@ -1,88 +1,112 @@
 import re
-from bs4 import BeautifulSoup
 
 with open("index.html", "r", encoding="utf-8") as f:
     html = f.read()
 
-# 注入一段在頁面載入後自動執行的精準排序腳本：
-# 針對「穩健波段 (+5%)」與「強勢衝刺 (+10%)」區塊內的每一列標的，
-# 讀取中間「信心總分」的最終數字（扣分後），由高到低重新排列，並把最左側圓圈編號重編為 1, 2, 3, 4...
+# 移除上一版測試腳本
+html = re.sub(r'<script id="fix-swing-rank-sort">.*?</script>', '', html, flags=re.S)
+
+# 1. 直接對嵌在 index.html 中的波段標的 JSON 資料（若存在）做扣分後重排與 rank 重編
+def reorder_embedded_json(text):
+    # 尋找包含 "6150" (撼訊) 與 "6148" (驊宏資) 的 JSON 陣列並依 score 降冪排列
+    import json
+    def repl_array(m):
+        raw_arr = m.group(0)
+        try:
+            arr = json.loads(raw_arr)
+            if isinstance(arr, list) and len(arr) >= 2 and isinstance(arr[0], dict) and ("score" in arr[0] or "confidence" in arr[0]):
+                key = "score" if "score" in arr[0] else "confidence"
+                arr.sort(key=lambda x: float(x.get(key, 0)), reverse=True)
+                for idx, item in enumerate(arr, 1):
+                    if "rank" in item:
+                        item["rank"] = idx
+                return json.dumps(arr, ensure_ascii=False)
+        except Exception:
+            pass
+        return raw_arr
+    return re.sub(r'\[\s*\{[^{}]*"(?:score|confidence)"[\s\S]*?\}\s*\]', repl_array, text)
+
+html = reorder_embedded_json(html)
+
+# 2. 注入強健的前端 DOM 排序器：直接以「信心總分欄位（包含 J極熱 / J偏熱 / 純數字）」為基準，
+#    由每一列往上找共同父容器，依分數由高到低重排所有兄弟列並把最左側圓圈改成 1, 2, 3, 4...
 sort_js = """
 <script id="fix-swing-rank-sort">
 (function() {
-  function sortSwingLists() {
-    // 尋找所有包含「信心總分」標題的容器，其下方的資料列表
-    const allElements = Array.from(document.querySelectorAll('*'));
-    const headers = allElements.filter(el =>
-      el.children.length >= 4 &&
-      el.textContent.includes('排名 / 標的') &&
-      el.textContent.includes('信心總分')
-    );
+  function sortAllSwingTables() {
+    // 找出所有包含「信心總分」的表頭容器
+    const allNodes = Array.from(document.querySelectorAll('div, tr, section, table'));
+    allNodes.forEach(node => {
+      // 必須是直接包含「排名 / 標的」與「信心總分」且不包含多行資料的表頭列
+      const directText = Array.from(node.children).map(c => c.textContent.trim()).join('|');
+      if (!directText.includes('排名') || !directText.includes('信心總分')) return;
 
-    headers.forEach(headerEl => {
-      // 列表容器通常是標題列的下一個兄弟節點，或同一父層下的後續列表
-      let listContainer = headerEl.nextElementSibling;
-      if (!listContainer || listContainer.children.length === 0) {
-        if (headerEl.parentElement) {
-          const siblings = Array.from(headerEl.parentElement.children);
-          const idx = siblings.indexOf(headerEl);
-          listContainer = siblings.slice(idx + 1).find(el => el.children.length > 0);
-        }
+      // 找出表頭列緊接在後面的資料列（可能在 nextElementSibling 的子層，或是同層後面的兄弟節點）
+      let container = node.nextElementSibling;
+      let rows = [];
+      if (container && container.children.length >= 2) {
+        rows = Array.from(container.children);
+      } else if (node.parentElement) {
+        container = node.parentElement;
+        const siblings = Array.from(container.children);
+        const startIdx = siblings.indexOf(node);
+        rows = siblings.slice(startIdx + 1).filter(el => el.children && el.children.length >= 4);
       }
-      if (!listContainer) return;
 
-      const rows = Array.from(listContainer.children).filter(row => row.textContent.trim().length > 0);
       if (rows.length < 2) return;
 
-      const scoredRows = rows.map(row => {
-        const cols = Array.from(row.children);
-        // 信心總分位於第 3 欄（索引 2）
-        let score = 0;
-        if (cols.length >= 3) {
-          const m = cols[2].textContent.trim().match(/^(\d+)/);
-          if (m) score = parseInt(m[1], 10);
-        }
-        return { row, score };
-      });
-
-      // 確認有抓到有效分數才重排（避免誤動到盤前當沖列表）
-      if (scoredRows.every(item => item.score === 0)) return;
-
-      scoredRows.sort((a, b) => b.score - a.score);
-
-      scoredRows.forEach((item, index) => {
-        const newRank = String(index + 1);
-        const firstCol = item.row.children[0];
-        if (firstCol) {
-          // 找到左側圓圈數字節點並更新為 1, 2, 3...
-          const walker = document.createTreeWalker(firstCol, NodeFilter.SHOW_TEXT, null);
-          let node;
-          while ((node = walker.nextNode())) {
-            const txt = node.nodeValue.trim();
-            if (/^\d{1,2}$/.test(txt)) {
-              node.nodeValue = node.nodeValue.replace(txt, newRank);
+      const parsed = rows.map(r => {
+        const cols = Array.from(r.children);
+        // 尋找包含分數的欄位（第 3 欄或含有 J極熱/J偏熱 或純兩位數分數的欄位）
+        let score = -1;
+        for (let i = 1; i < Math.min(cols.length, 5); i++) {
+          const txt = cols[i].textContent.trim();
+          // 排除昨收價（有小數點）與 RSI（有斜線 /）
+          if (!txt.includes('.') && !txt.includes('/')) {
+            const m = txt.match(/(\d{2,3})/);
+            if (m) {
+              score = parseInt(m[1], 10);
               break;
             }
           }
         }
-        listContainer.appendChild(item.row);
+        return { el: r, score };
+      });
+
+      if (parsed.filter(p => p.score > 0).length < 2) return;
+
+      // 依信心總分由高到低排序
+      parsed.sort((a, b) => b.score - a.score);
+
+      parsed.forEach((item, idx) => {
+        const newRank = String(idx + 1);
+        const firstCol = item.el.children[0];
+        if (firstCol) {
+          // 精準更新最左側圓圈裡的數字（1~99）
+          const targets = [firstCol, ...Array.from(firstCol.querySelectorAll('*'))];
+          for (const t of targets) {
+            if (t.children.length === 0 && /^\d{1,2}$/.test(t.textContent.trim())) {
+              t.textContent = newRank;
+              break;
+            }
+          }
+        }
+        container.appendChild(item.el);
       });
     });
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => setTimeout(sortSwingLists, 50));
-  } else {
-    setTimeout(sortSwingLists, 50);
-  }
+  // 頁面載入後與切換頁籤點擊時都立即執行確保排序正確
+  window.addEventListener('load', () => setTimeout(sortAllSwingTables, 80));
+  document.addEventListener('DOMContentLoaded', () => setTimeout(sortAllSwingTables, 80));
+  document.addEventListener('click', () => setTimeout(sortAllSwingTables, 50));
 })();
 </script>
 """
 
-if "fix-swing-rank-sort" not in html:
-    html = html.replace("</body>", sort_js + "\n</body>")
+html = html.replace("</body>", sort_js + "\n</body>")
 
 with open("index.html", "w", encoding="utf-8") as f:
     f.write(html)
 
-print("✅ 已注入前端自動排序修正，波段列表將嚴格依信心總分由高到低排列並重編 1, 2, 3...！")
+print("✅ 已更新 index.html 排序腳本！")
