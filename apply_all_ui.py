@@ -450,6 +450,34 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
         try {
             setupDaytradeTab();
             enhanceSwingTables();
+            document.querySelectorAll("table").forEach(tbl => {
+                if (!tbl.textContent.includes("信心總分")) return;
+                const tbody = tbl.querySelector("tbody");
+                if (!tbody) return;
+                const rows = Array.from(tbody.querySelectorAll("tr"));
+                if (rows.length < 2) return;
+                const scored = rows.map(tr => {
+                    const tds = tr.querySelectorAll("td");
+                    let sc = 0;
+                    if (tds.length >= 3) {
+                        const m = tds[2].textContent.trim().match(/^(\d+)/);
+                        if (m) sc = parseInt(m[1], 10);
+                    }
+                    return { tr, sc };
+                });
+                scored.sort((a, b) => b.sc - a.sc);
+                scored.forEach((item, idx) => {
+                    const rankStr = String(idx + 1);
+                    const firstTd = item.tr.querySelector("td");
+                    if (firstTd) {
+                        const badge = Array.from(firstTd.querySelectorAll("span, div")).find(
+                            el => el.children.length === 0 && /^\d{1,2}$/.test(el.textContent.trim())
+                        );
+                        if (badge) badge.textContent = rankStr;
+                    }
+                    tbody.appendChild(item.tr);
+                });
+            });
         } finally {
             isUpdating = false;
             if (document.body) {

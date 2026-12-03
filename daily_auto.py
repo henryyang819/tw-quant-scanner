@@ -28,7 +28,7 @@ def main():
         sys.exit(0)
 
     print(f"✅ {msg}，開始執行盤前量化選股...")
-    for script in ["fetch_market.py", "sync_history_csv.py", "run_scanner.py", "build_web.py", "apply_all_ui.py", "fix_swing_sort_order.py"]:
+    for script in ["fetch_market.py", "sync_history_csv.py", "run_scanner.py", "build_web.py", "apply_all_ui.py"]:
         print(f"▶ 正在執行 {script} ...")
         result = subprocess.run([sys.executable, script])
         if result.returncode != 0:
