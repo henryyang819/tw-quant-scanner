@@ -91,7 +91,7 @@ def build_daytrade_panel_html():
                 <td style="padding:16px 14px;text-align:left;white-space:nowrap;">
                     <div style="display:flex;align-items:center;gap:6px;flex-wrap:nowrap;">
                         <span style="padding:4px 9px;border-radius:6px;background:#1e293b;border:1px solid #334155;color:#e2e8f0;font-size:0.8rem;font-weight:600;">突破 ≥ {item['breakout']}</span>
-                        <span style="padding:4px 9px;border-radius:6px;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.38);color:#fda4af;font-size:0.8rem;font-weight:700;">停利 +3.0% {item['tp']}</span>
+                        <span style="padding:4px 9px;border-radius:6px;background:rgba(244,63,94,0.16);border:1px solid rgba(244,63,94,0.38);color:#fda4af;font-size:0.8rem;font-weight:700;">停利 +3.0%(含稅費) {item['tp']}</span>
                         <span style="padding:4px 9px;border-radius:6px;background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.38);color:#6ee7b7;font-size:0.8rem;font-weight:700;">停損 -1.5% {item['sl']}</span>
                     </div>
                 </td>

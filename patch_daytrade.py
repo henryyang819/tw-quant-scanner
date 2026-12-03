@@ -169,7 +169,7 @@ def run_daytrade_radar():
                     "close_pos": int(round(close_pos * 100)),
                     "breakout": align_tw_tick(h),
                     "support": align_tw_tick(l),
-                    "tp": align_tw_tick(align_tw_tick(h) * 1.03),
+                    "tp": align_tw_tick(align_tw_tick(h) * 1.0325),
                     "sl": align_tw_tick(align_tw_tick(h) * 0.985),
                     "_score": min(vol_ratio, 4.0) * 12 + amp_5d + close_pos * 10 - max(0, j_val - 80) * 0.3
                 }
