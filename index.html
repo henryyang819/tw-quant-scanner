@@ -772,7 +772,7 @@
                 );
                 if (!dtHeader) return;
 
-                const gridCols7 = '265px 88px 108px 168px 124px 275px 82px';
+                const gridCols7 = '1.85fr 0.72fr 0.88fr 1.25fr 0.95fr 2.15fr 0.72fr';
 
                 const applyUniformStyle = (rEl, isHeader) => {
                     rEl.style.display = 'grid';
@@ -782,6 +782,7 @@
                     rEl.style.paddingLeft = '20px';
                     rEl.style.paddingRight = '20px';
                     rEl.style.boxSizing = 'border-box';
+                    rEl.style.width = '100%';
 
                     Array.from(rEl.children).forEach((cell, idx) => {
                         cell.style.minWidth = '0';
@@ -979,61 +980,49 @@
                 });
             })();
             enhanceSwingTables();
-            // 必須在 enhanceSwingTables() 之後執行，確保前兩頁波段列表的圓圈編號不被原始索引覆蓋，永遠為連續 1, 2, 3, 4...
-            (function enforceContinuousSwingRanks() {
-                const verifyBtns = Array.from(document.querySelectorAll('a, button, span, div')).filter(
-                    el => el.children.length === 0 && el.textContent.includes('檢核圖表')
-                );
-                const groups = new Map();
-                verifyBtns.forEach(btn => {
-                    let cur = btn.parentElement;
-                    while (cur && cur !== document.body) {
-                        if (cur.textContent.includes('買限') && !cur.textContent.includes('排名 / 標的')) {
-                            const p = cur.parentElement;
-                            if (p) {
-                                if (!groups.has(p)) groups.set(p, []);
-                                if (!groups.get(p).includes(cur)) groups.get(p).push(cur);
-                            }
-                            break;
-                        }
-                        cur = cur.parentElement;
-                    }
-                });
-                groups.forEach(rows => {
-                    rows.forEach((r, idx) => {
-                        const firstCol = r.children[0];
-                        if (!firstCol) return;
-                        const badge = Array.from(firstCol.querySelectorAll('span, div')).find(
-                            el => el.children.length === 0 && /^\d{1,2}$/.test(el.textContent.trim())
-                        );
-                        if (badge) badge.textContent = String(idx + 1);
-                    });
-                });
-            })();
-            document.querySelectorAll("table").forEach(tbl => {
-                if (!tbl.textContent.includes("信心總分")) return;
-                const tbody = tbl.querySelector("tbody");
+            // 直接針對前兩頁 <table> 的 <tbody> <tr> 依扣分後最終信心總分由高到低重排，並把第一欄圓圈改為 1, 2, 3, 4...
+            document.querySelectorAll('table').forEach(table => {
+                if (table.closest('#daytrade-tab-panel')) return;
+                const tbody = table.querySelector('tbody');
                 if (!tbody) return;
-                const rows = Array.from(tbody.querySelectorAll("tr"));
-                if (rows.length < 2) return;
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                if (rows.length === 0) return;
+
                 const scored = rows.map(tr => {
-                    const tds = tr.querySelectorAll("td");
+                    const tds = Array.from(tr.children);
+                    // 信心總分位於第 3 欄 (索引 2)
                     let sc = 0;
                     if (tds.length >= 3) {
-                        const m = tds[2].textContent.trim().match(/^(\d+)/);
+                        const m = tds[2].textContent.trim().match(/(\d+)/);
                         if (m) sc = parseInt(m[1], 10);
                     }
                     return { tr, sc };
                 });
+
                 scored.sort((a, b) => b.sc - a.sc);
+
                 scored.forEach((item, idx) => {
-                    const rankStr = String(idx + 1);
-                    const firstTd = item.tr.querySelector("td");
+                    const newRank = String(idx + 1);
+                    const firstTd = item.tr.children[0];
                     if (firstTd) {
-                        const badge = Array.from(firstTd.querySelectorAll("span, div")).find(
+                        // 尋找第一欄裡代表排名的葉節點數字 (1~99)
+                        const leafNums = Array.from(firstTd.querySelectorAll('span, div, td')).filter(
                             el => el.children.length === 0 && /^\d{1,2}$/.test(el.textContent.trim())
                         );
-                        if (badge) badge.textContent = rankStr;
+                        if (leafNums.length > 0) {
+                            leafNums[0].textContent = newRank;
+                        } else {
+                            // 若數字是直接文字節點
+                            const walker = document.createTreeWalker(firstTd, NodeFilter.SHOW_TEXT, null);
+                            let n;
+                            while ((n = walker.nextNode())) {
+                                const t = n.nodeValue.trim();
+                                if (/^\d{1,2}$/.test(t)) {
+                                    n.nodeValue = n.nodeValue.replace(t, newRank);
+                                    break;
+                                }
+                            }
+                        }
                     }
                     tbody.appendChild(item.tr);
                 });
