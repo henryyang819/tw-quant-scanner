@@ -199,3 +199,6 @@ def run_daytrade_radar():
 
 def ensure_min_5_daytrade():
     pass
+
+def inject_daytrade_html(*args, **kwargs):
+    pass
