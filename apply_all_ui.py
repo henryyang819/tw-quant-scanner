@@ -866,13 +866,22 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 table-layout: fixed !important;
                 width: 100% !important;
             }
-            table th:nth-child(1), table td:nth-child(1) { width: 23% !important; }
-            table th:nth-child(2), table td:nth-child(2) { width: 8% !important; }
-            table th:nth-child(3), table td:nth-child(3) { width: 9% !important; }
-            table th:nth-child(4), table td:nth-child(4) { width: 11% !important; }
-            table th:nth-child(5), table td:nth-child(5) { width: 14% !important; }
-            table th:nth-child(6), table td:nth-child(6) { width: 26% !important; }
-            table th:nth-child(7), table td:nth-child(7) { width: 9% !important; }
+            /* 前兩頁（7欄）固定等寬比例 */
+            table:not(#daytrade-tab-panel table) th:nth-child(1), table:not(#daytrade-tab-panel table) td:nth-child(1) { width: 23% !important; }
+            table:not(#daytrade-tab-panel table) th:nth-child(2), table:not(#daytrade-tab-panel table) td:nth-child(2) { width: 8% !important; }
+            table:not(#daytrade-tab-panel table) th:nth-child(3), table:not(#daytrade-tab-panel table) td:nth-child(3) { width: 9% !important; }
+            table:not(#daytrade-tab-panel table) th:nth-child(4), table:not(#daytrade-tab-panel table) td:nth-child(4) { width: 11% !important; }
+            table:not(#daytrade-tab-panel table) th:nth-child(5), table:not(#daytrade-tab-panel table) td:nth-child(5) { width: 14% !important; }
+            table:not(#daytrade-tab-panel table) th:nth-child(6), table:not(#daytrade-tab-panel table) td:nth-child(6) { width: 26% !important; }
+            table:not(#daytrade-tab-panel table) th:nth-child(7), table:not(#daytrade-tab-panel table) td:nth-child(7) { width: 9% !important; }
+
+            /* 盤前當沖（6欄）固定等寬比例，與前兩頁完全一致 */
+            #daytrade-tab-panel table th:nth-child(1), #daytrade-tab-panel table td:nth-child(1) { width: 24% !important; text-align: left !important; }
+            #daytrade-tab-panel table th:nth-child(2), #daytrade-tab-panel table td:nth-child(2) { width: 9% !important; text-align: center !important; }
+            #daytrade-tab-panel table th:nth-child(3), #daytrade-tab-panel table td:nth-child(3) { width: 16% !important; text-align: center !important; }
+            #daytrade-tab-panel table th:nth-child(4), #daytrade-tab-panel table td:nth-child(4) { width: 12% !important; text-align: center !important; }
+            #daytrade-tab-panel table th:nth-child(5), #daytrade-tab-panel table td:nth-child(5) { width: 29% !important; text-align: center !important; }
+            #daytrade-tab-panel table th:nth-child(6), #daytrade-tab-panel table td:nth-child(6) { width: 10% !important; text-align: center !important; }
 
             /* 2. 全站三頁統一表頭字體與置中對齊 */
             table th {
@@ -997,6 +1006,27 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
 
         const formatGridRow = (rowEl, isHeader) => {
             if (!rowEl) return;
+            const isNativeTableRow = rowEl.tagName === 'TR';
+            if (isNativeTableRow) {
+                rowEl.style.setProperty('display', 'table-row', 'important');
+                rowEl.style.setProperty('width', '100%', 'important');
+                Array.from(rowEl.children).forEach((cell, idx) => {
+                    cell.style.setProperty('display', 'table-cell', 'important');
+                    cell.style.setProperty('position', 'static', 'important');
+                    cell.style.setProperty('transform', 'none', 'important');
+                    cell.style.setProperty('vertical-align', 'middle', 'important');
+                    cell.style.setProperty('white-space', 'nowrap', 'important');
+                    cell.style.setProperty('text-align', idx === 0 ? 'left' : 'center', 'important');
+                    if (isHeader) {
+                        cell.style.setProperty('font-size', '13px', 'important');
+                        cell.style.setProperty('font-weight', '600', 'important');
+                    } else if (idx > 0 && idx !== rowEl.children.length - 2) {
+                        cell.style.setProperty('font-size', '14px', 'important');
+                        cell.style.setProperty('font-weight', '700', 'important');
+                    }
+                });
+                return;
+            }
             rowEl.style.setProperty('display', 'grid', 'important');
             rowEl.style.setProperty('grid-template-columns', gridTemplate, 'important');
             rowEl.style.setProperty('column-gap', '0px', 'important');
