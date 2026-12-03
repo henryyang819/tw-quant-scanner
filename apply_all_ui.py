@@ -430,8 +430,20 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
             }
 
             dropped.forEach(x => { x.tr.style.display = 'none'; });
+            kept.sort((a, b) => {
+                const getSc = (rowEl) => {
+                    const tds = rowEl.querySelectorAll('td');
+                    if (tds.length >= 3) {
+                        const m = (tds[2].textContent || '').trim().match(/(\d+)/);
+                        if (m) return parseInt(m[1], 10);
+                    }
+                    return 0;
+                };
+                return getSc(b) - getSc(a);
+            });
             kept.forEach((tr, idx) => {
                 tr.style.display = '';
+                tbody.appendChild(tr);
                 renumberFirstCell(tr.querySelector('td'), idx + 1);
             });
         });
