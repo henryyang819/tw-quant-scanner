@@ -61,7 +61,7 @@ def build_daytrade_panel_html():
     rows_html = ""
     cards_html = ""
     if not dt_list:
-        rows_html = '<tr><td colspan="8" style="text-align:center;padding:28px;color:#94a3b8;">今日無同時符合「站上雙均線＋收紅K＋K≥D 且 J≤96＋健康量增」之做多當沖標的，建議保留現金觀望。</td></tr>'
+        rows_html = '<tr><td colspan="6" style="text-align:center;padding:28px;color:#94a3b8;">今日無同時符合「站上雙均線＋收紅K＋K≥D 且 J≤100＋健康量增」之做多當沖標的，建議保留現金觀望。</td></tr>'
         cards_html = '<div style="background:rgba(15,23,42,0.9);border:1px solid #334155;border-radius:10px;padding:18px;text-align:center;color:#94a3b8;font-size:0.88rem;">今日無符合做多濾網之當沖標的，建議觀望。</div>'
     else:
         for idx, item in enumerate(dt_list, 1):
@@ -137,7 +137,7 @@ def build_daytrade_panel_html():
             </div>"""
 
     return f"""
-        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:nowrap;gap:10px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
             <div style="font-size:0.86rem;color:#94a3b8;">
                 做多當沖規則：<span style="color:#e2e8f0;">站上 5MA/20MA 且昨日收紅K</span> → <span style="color:#c084fc;">K≥D 且 J≤100</span> → <span style="color:#fbbf24;">突破昨高順勢做多（不做放空）</span>
             </div>
@@ -160,71 +160,42 @@ def build_daytrade_panel_html():
         <div class="dt-mobile-cards">{cards_html}</div>
     """
 
-def run_all():
-    patch_daytrade.run_daytrade_radar()
-    if hasattr(patch_daytrade, "ensure_min_5_daytrade"): patch_daytrade.ensure_min_5_daytrade()
-    metrics = collect_all_metrics()
-    panel_html = build_daytrade_panel_html()
-
-    if not os.path.exists("index.html"):
-        print("❌ 找不到 index.html")
-        return
-
-    with open("index.html", "r", encoding="utf-8") as f:
-        html = f.read()
-
-    # 移除舊版零散區塊避免衝突
-    for start_tag, end_tag in [
-        ("<!-- UNIFIED-QUANT-UI -->", "<!-- END-UNIFIED-QUANT-UI -->"),
-        ('<script id="swing-guard-script">', '</script><!-- end-swing-guard -->'),
-        ('<script id="all-tabs-kdj-script">', '</script><!-- end-all-tabs-kdj -->'),
-        ("<!-- mobile-rwd-enhancer -->", "<!-- end-mobile-rwd-enhancer -->")
-    ]:
-        if start_tag in html and end_tag in html:
-            s = html.find(start_tag)
-            e = html.find(end_tag) + len(end_tag)
-            if e > s:
-                html = html[:s] + html[e:]
-
-    metrics_json = json.dumps(metrics, ensure_ascii=False)
-    panel_json = json.dumps(panel_html, ensure_ascii=False)
-
-    unified_block = f"""<!-- UNIFIED-QUANT-UI -->
+JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
 <style>
-@media (max-width: 768px) {{
-    body {{ padding: 10px !important; overflow-x: hidden !important; }}
-    .dt-desktop-table-wrap {{ display: none !important; }}
-    .dt-mobile-cards {{ display: flex !important; flex-direction: column !important; gap: 12px !important; }}
-    table {{ font-size: 0.82rem !important; }}
-    th, td {{ padding: 8px 6px !important; white-space: nowrap !important; }}
-}}
-@media (min-width: 769px) {{
-    .dt-mobile-cards {{ display: none !important; }}
-}}
+@media (max-width: 768px) {
+    body { padding: 10px !important; overflow-x: hidden !important; }
+    .dt-desktop-table-wrap { display: none !important; }
+    .dt-mobile-cards { display: flex !important; flex-direction: column !important; gap: 12px !important; }
+    table { font-size: 0.82rem !important; }
+    th, td { padding: 8px 6px !important; white-space: nowrap !important; }
+}
+@media (min-width: 769px) {
+    .dt-mobile-cards { display: none !important; }
+}
 </style>
 <script>
-(function() {{
-    const ALL_METRICS = {metrics_json};
-    const DT_PANEL_HTML = {panel_json};
+(function() {
+    const ALL_METRICS = __METRICS_JSON__;
+    const DT_PANEL_HTML = __DT_PANEL_HTML__;
 
-    function renumberFirstCell(firstTd, newRank) {{
+    function renumberFirstCell(firstTd, newRank) {
         if (!firstTd) return;
         const candidates = firstTd.querySelectorAll('*');
-        for (const el of candidates) {{
-            if (el.children.length === 0 && /^\\s*\\d+\\s*$/.test(el.textContent)) {{
+        for (const el of candidates) {
+            if (el.children.length === 0 && /^\\s*\\d+\\s*$/.test(el.textContent)) {
                 el.textContent = String(newRank);
                 return;
-            }}
-        }}
+            }
+        }
         const walker = document.createTreeWalker(firstTd, NodeFilter.SHOW_TEXT, null, false);
         let node;
-        while ((node = walker.nextNode())) {{
-            if (/^\\s*\\d+\\s*$/.test(node.nodeValue)) {{
+        while ((node = walker.nextNode())) {
+            if (/^\\s*\\d+\\s*$/.test(node.nodeValue)) {
                 node.nodeValue = String(newRank);
                 return;
-            }}
-        }}
-    }}
+            }
+        }
+    }
 
     function setupDaytradeTab() {
         if (document.getElementById('daytrade-nav-btn')) return;
@@ -259,15 +230,12 @@ def run_all():
         dtBtn.style.flexShrink = '0';
         tabGroup.appendChild(dtBtn);
 
-        // 找到包含 tabGroup 的最外層橫向控制列，將 dtPanel 插入在該橫向列「外面正下方」，與波段主表格完全同層級
         let headerBar = tabGroup;
         while (headerBar.parentElement && headerBar.parentElement !== document.body) {
-            const parent = headerBar.parentElement;
-            const hasTableInside = parent.querySelector('table') !== null;
-            if (hasTableInside) {
+            if (headerBar.parentElement.querySelector('table') !== null) {
                 break;
             }
-            headerBar = parent;
+            headerBar = headerBar.parentElement;
         }
 
         const dtPanel = document.createElement('div');
@@ -297,7 +265,6 @@ def run_all():
             dtBtn.style.backgroundColor = activeBg && activeBg !== 'rgba(0, 0, 0, 0)' ? activeBg : '#0284c7';
             dtBtn.style.color = activeColor || '#ffffff';
 
-            // 隱藏波段主表格及其外層卡片容器
             document.querySelectorAll('table').forEach(tbl => {
                 if (!tbl.closest('#daytrade-tab-panel')) {
                     let card = tbl;
@@ -331,8 +298,8 @@ def run_all():
         });
     }
 
-    function enhanceSwingTables() {{
-        document.querySelectorAll('table').forEach(table => {{
+    function enhanceSwingTables() {
+        document.querySelectorAll('table').forEach(table => {
             if (table.closest('#daytrade-tab-panel')) return;
             const theadRow = table.querySelector('thead tr');
             const tbody = table.querySelector('tbody');
@@ -342,7 +309,7 @@ def run_all():
             let rsiIdx = ths.findIndex(th => th.textContent && th.textContent.includes('RSI'));
             if (rsiIdx === -1) rsiIdx = 3;
 
-            if (!theadRow.querySelector('.kdj-col-th')) {{
+            if (!theadRow.querySelector('.kdj-col-th')) {
                 const th = document.createElement('th');
                 th.className = 'kdj-col-th';
                 th.textContent = 'K / D / J (9,3,3)';
@@ -350,30 +317,29 @@ def run_all():
                 const refTh = ths[rsiIdx];
                 if (refTh && refTh.nextSibling) theadRow.insertBefore(th, refTh.nextSibling);
                 else theadRow.appendChild(th);
-            }}
+            }
 
             const rows = Array.from(tbody.querySelectorAll('tr'));
             if (rows.length === 0) return;
 
-            const isSprint = Array.from(document.querySelectorAll('button, div')).some(el => {{
+            const isSprint = Array.from(document.querySelectorAll('button, div')).some(el => {
                 const t = (el.textContent || "").trim();
                 const bg = window.getComputedStyle(el).backgroundColor;
                 return t.includes('強勢衝刺') && t.length <= 20 && bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent';
-            }});
+            });
             const jLimit = isSprint ? 112.0 : 105.0;
 
             let kept = [];
             let dropped = [];
 
-            rows.forEach(tr => {{
+            rows.forEach(tr => {
                 const text = tr.textContent || "";
-                const match = text.match(/\\b(\\d{{4,6}})\\b/);
+                const match = text.match(/\\b(\\d{4,6})\\b/);
                 const info = match ? ALL_METRICS[match[1]] : null;
 
-                // 1. 插入紫色 K / D / J 欄位緊鄰 RSI 右側
-                if (!tr.querySelector('.kdj-col-td')) {{
+                if (!tr.querySelector('.kdj-col-td')) {
                     const tds = Array.from(tr.children);
-                    if (tds.length > rsiIdx) {{
+                    if (tds.length > rsiIdx) {
                         const td = document.createElement('td');
                         td.className = 'kdj-col-td';
                         td.textContent = info ? info.kdj_str : '-';
@@ -381,102 +347,116 @@ def run_all():
                         const refTd = tds[rsiIdx];
                         if (refTd && refTd.nextSibling) tr.insertBefore(td, refTd.nextSibling);
                         else tr.appendChild(td);
-                    }}
-                }}
+                    }
+                }
 
-                // 2. J 值過熱動態扣分（>85扣3分 / >95扣6分 / >105扣10分）
-                if (info && !tr.dataset.kdjPenalized) {{
+                if (info && !tr.dataset.kdjPenalized) {
                     tr.dataset.kdjPenalized = "1";
                     let penalty = 0;
                     let tag = "";
-                    if (info.j > 105) {{ penalty = 10; tag = "🔥J極熱"; }}
-                    else if (info.j > 95) {{ penalty = 6; tag = "⚠️J偏熱"; }}
-                    else if (info.j > 85) {{ penalty = 3; }}
+                    if (info.j > 105) { penalty = 10; tag = "🔥J極熱"; }
+                    else if (info.j > 95) { penalty = 6; tag = "⚠️J偏熱"; }
+                    else if (info.j > 85) { penalty = 3; }
 
-                    if (penalty > 0) {{
+                    if (penalty > 0) {
                         const tds = tr.querySelectorAll('td');
-                        if (tds.length >= 3) {{
+                        if (tds.length >= 3) {
                             const scoreEl = tds[2].querySelector('div, span, strong, b') || tds[2];
                             const rawScore = parseInt(scoreEl.textContent.trim(), 10);
-                            if (!isNaN(rawScore)) {{
+                            if (!isNaN(rawScore)) {
                                 const adjScore = Math.max(1, rawScore - penalty);
                                 scoreEl.textContent = String(adjScore);
-                                scoreEl.title = `原始信心分 ${{rawScore}}，因 J=${{info.j}} 過熱扣減 ${{penalty}} 分`;
-                                if (tag) {{
+                                scoreEl.title = `原始信心分 ${rawScore}，因 J=${info.j} 過熱扣減 ${penalty} 分`;
+                                if (tag) {
                                     const badge = document.createElement('div');
-                                    badge.textContent = `${{tag}} (-${{penalty}})`;
+                                    badge.textContent = `${tag} (-${penalty})`;
                                     badge.style.cssText = 'font-size:0.7rem;color:#fbbf24;margin-top:3px;white-space:nowrap;';
                                     tds[2].appendChild(badge);
-                                }}
-                            }}
-                        }}
-                    }}
-                }}
+                                }
+                            }
+                        }
+                    }
+                }
 
-                if (!info) {{
+                if (!info) {
                     kept.push(tr);
                     return;
-                }}
+                }
                 const isBad = info.long_shadow || info.big_black || info.bias_5ma > 9.0 || info.j > jLimit || info.dead_cross;
                 if (!isBad) kept.push(tr);
-                else dropped.push({{ j: info.j, tr: tr }});
-            }});
+                else dropped.push({ j: info.j, tr: tr });
+            });
 
-            // 3. 5 檔保底機制
-            if (kept.length < 5 && dropped.length > 0) {{
+            if (kept.length < 5 && dropped.length > 0) {
                 dropped.sort((a, b) => a.j - b.j);
                 const need = 5 - kept.length;
                 kept = kept.concat(dropped.slice(0, need).map(x => x.tr));
                 dropped = dropped.slice(need);
-            }}
+            }
 
-            dropped.forEach(x => {{ x.tr.style.display = 'none'; }});
-            kept.forEach((tr, idx) => {{
+            dropped.forEach(x => { x.tr.style.display = 'none'; });
+            kept.forEach((tr, idx) => {
                 tr.style.display = '';
                 renumberFirstCell(tr.querySelector('td'), idx + 1);
-            }});
-        }});
-    }}
-
-    function runAllUI() {{
-        setupDaytradeTab();
-        enhanceSwingTables();
-    }}
+            });
+        });
+    }
 
     let isUpdating = false;
-    const observer = new MutationObserver(() => {{
+    const observer = new MutationObserver(() => {
         if (isUpdating) return;
         safeRunAllUI();
-    }});
+    });
 
-    function safeRunAllUI() {{
+    function safeRunAllUI() {
         if (isUpdating) return;
         isUpdating = true;
         observer.disconnect();
-        try {{
-            runAllUI();
-        }} finally {{
+        try {
+            setupDaytradeTab();
+            enhanceSwingTables();
+        } finally {
             isUpdating = false;
-            if (document.body) {{
-                observer.observe(document.body, {{ childList: true, subtree: true }});
-            }}
-        }}
-    }}
+            if (document.body) {
+                observer.observe(document.body, { childList: true, subtree: true });
+            }
+        }
+    }
 
-    if (document.readyState === 'loading') {{
+    if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', safeRunAllUI);
-    }} else {{
+    } else {
         safeRunAllUI();
-    }}
+    }
     document.addEventListener('click', () => setTimeout(safeRunAllUI, 50));
-}})();
+})();
 </script>
 <!-- END-UNIFIED-QUANT-UI -->"""
 
-    html = html.replace("</body>", unified_block + "\n</body>") if "</body>" in html else html + unified_block
+def run_all():
+    patch_daytrade.run_daytrade_radar()
+    metrics = collect_all_metrics()
+    panel_html = build_daytrade_panel_html()
+
+    if not os.path.exists("index.html"):
+        print("❌ 找不到 index.html")
+        return
+
+    with open("index.html", "r", encoding="utf-8") as f:
+        html = f.read()
+
+    if "<!-- UNIFIED-QUANT-UI -->" in html and "<!-- END-UNIFIED-QUANT-UI -->" in html:
+        s = html.find("<!-- UNIFIED-QUANT-UI -->")
+        e = html.find("<!-- END-UNIFIED-QUANT-UI -->") + len("<!-- END-UNIFIED-QUANT-UI -->")
+        html = html[:s] + html[e:]
+
+    injected = JS_TEMPLATE.replace("__METRICS_JSON__", json.dumps(metrics, ensure_ascii=False))
+    injected = injected.replace("__DT_PANEL_HTML__", json.dumps(panel_html, ensure_ascii=False))
+
+    html = html.replace("</body>", injected + "\n</body>") if "</body>" in html else html + injected
     with open("index.html", "w", encoding="utf-8") as f:
         f.write(html)
-    print(f"🎉 已成功將統合版 UI 與 KDJ 引擎（共 {len(metrics)} 檔指標）寫入 index.html！")
+    print(f"🎉 已無錯誤完整寫入 index.html（共 {len(metrics)} 檔指標＋純做多當沖＋全市場股名）！")
 
 if __name__ == "__main__":
     run_all()
