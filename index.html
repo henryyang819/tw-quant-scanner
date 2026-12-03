@@ -1289,8 +1289,7 @@
 
                             confTd = document.createElement('td');
                             confTd.className = 'dt-conf-cell';
-                            confTd.style.position = 'relative';
-                            confTd.innerHTML = `<div style="display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:28px;background:rgba(30,41,59,0.95);border:1px solid rgba(148,163,184,0.25);border-radius:8px;padding:0 10px;font-weight:700;color:#f8fafc;font-size:14px;line-height:1;">${sc}</div><div style="position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:3px;font-size:11px;color:${tagColor};font-weight:600;white-space:nowrap;pointer-events:none;">${tag}</div>`;
+                            confTd.innerHTML = `<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;"><div style="display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:28px;background:rgba(30,41,59,0.95);border:1px solid rgba(148,163,184,0.25);border-radius:8px;padding:0 10px;font-weight:700;color:#f8fafc;font-size:14px;line-height:1;">${sc}</div><div style="position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);font-size:11px;color:${tagColor};font-weight:600;white-space:nowrap;pointer-events:none;">${tag}</div></div>`;
                             r.insertBefore(confTd, r.children[2]);
                         }
 
