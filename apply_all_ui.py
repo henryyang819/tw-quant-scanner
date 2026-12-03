@@ -543,7 +543,7 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 );
                 if (!dtHeader) return;
 
-                const gridCols7 = '230px 76px 96px 148px 112px minmax(265px, 1fr) 78px';
+                const gridCols7 = '265px 88px 108px 168px 124px 275px 82px';
 
                 const applyUniformStyle = (rEl, isHeader) => {
                     rEl.style.display = 'grid';
@@ -639,13 +639,26 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                         inner.style.gap = '6px';
                         inner.style.maxWidth = 'none';
 
+                        let refPillSize = '13px';
+                        let refPillPad = '4px 10px';
+                        if (sampleSwingRow && sampleSwingRow.children[5]) {
+                            const refPill = Array.from(sampleSwingRow.children[5].querySelectorAll('span, div')).find(
+                                el => el.children.length === 0 && el.textContent.includes('買限')
+                            );
+                            if (refPill) {
+                                const csP = window.getComputedStyle(refPill);
+                                refPillSize = csP.fontSize;
+                                refPillPad = csP.padding;
+                            }
+                        }
                         Array.from(pillCol.querySelectorAll('span, div')).forEach(el => {
                             if (el.children.length === 0) {
                                 let t = el.textContent.trim();
                                 t = t.replace('停利 +3.0%(含稅費)', '+3%');
                                 t = t.replace('停損 -1.5%', '-1.5%');
                                 el.textContent = t;
-                                el.style.fontSize = '12px';
+                                el.style.setProperty('font-size', refPillSize, 'important');
+                                el.style.setProperty('padding', refPillPad, 'important');
                                 el.style.fontWeight = '700';
                                 el.style.whiteSpace = 'nowrap';
                             }
@@ -737,6 +750,37 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 });
             })();
             enhanceSwingTables();
+            // 必須在 enhanceSwingTables() 之後執行，確保前兩頁波段列表的圓圈編號不被原始索引覆蓋，永遠為連續 1, 2, 3, 4...
+            (function enforceContinuousSwingRanks() {
+                const verifyBtns = Array.from(document.querySelectorAll('a, button, span, div')).filter(
+                    el => el.children.length === 0 && el.textContent.includes('檢核圖表')
+                );
+                const groups = new Map();
+                verifyBtns.forEach(btn => {
+                    let cur = btn.parentElement;
+                    while (cur && cur !== document.body) {
+                        if (cur.textContent.includes('買限') && !cur.textContent.includes('排名 / 標的')) {
+                            const p = cur.parentElement;
+                            if (p) {
+                                if (!groups.has(p)) groups.set(p, []);
+                                if (!groups.get(p).includes(cur)) groups.get(p).push(cur);
+                            }
+                            break;
+                        }
+                        cur = cur.parentElement;
+                    }
+                });
+                groups.forEach(rows => {
+                    rows.forEach((r, idx) => {
+                        const firstCol = r.children[0];
+                        if (!firstCol) return;
+                        const badge = Array.from(firstCol.querySelectorAll('span, div')).find(
+                            el => el.children.length === 0 && /^\d{1,2}$/.test(el.textContent.trim())
+                        );
+                        if (badge) badge.textContent = String(idx + 1);
+                    });
+                });
+            })();
             document.querySelectorAll("table").forEach(tbl => {
                 if (!tbl.textContent.includes("信心總分")) return;
                 const tbody = tbl.querySelector("tbody");
