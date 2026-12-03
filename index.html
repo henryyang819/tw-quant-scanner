@@ -639,5 +639,39 @@
         }
     })();
     </script><!-- end-mobile-rwd-enhancer -->
+<script id="all-tabs-kdj-script">
+    (function() {
+        const ALL_KDJ = {};
+        function addKdjToSwingTables() {
+            document.querySelectorAll('table').forEach(table => {
+                if (table.closest('#daytrade-tab-panel')) return;
+                const theadRow = table.querySelector('thead tr');
+                if (theadRow && !theadRow.querySelector('.kdj-col-th')) {
+                    const th = document.createElement('th');
+                    th.className = 'kdj-col-th';
+                    th.textContent = 'K / D / J';
+                    th.style.cssText = 'padding:12px 8px;color:#c084fc;text-align:right;white-space:nowrap;';
+                    theadRow.appendChild(th);
+                }
+                table.querySelectorAll('tbody tr').forEach(tr => {
+                    if (tr.querySelector('.kdj-col-td')) return;
+                    const text = tr.textContent || "";
+                    const match = text.match(/\b(\d{4,6})\b/);
+                    const kdjVal = (match && ALL_KDJ[match[1]]) ? ALL_KDJ[match[1]] : '-';
+                    const td = document.createElement('td');
+                    td.className = 'kdj-col-td';
+                    td.textContent = kdjVal;
+                    td.style.cssText = 'padding:12px 8px;text-align:right;color:#c084fc;font-weight:bold;white-space:nowrap;';
+                    tr.appendChild(td);
+                });
+            });
+        }
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', addKdjToSwingTables);
+        } else {
+            addKdjToSwingTables();
+        }
+    })();
+    </script><!-- end-all-tabs-kdj -->
 </body>
 </html>
