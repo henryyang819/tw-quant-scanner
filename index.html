@@ -1194,6 +1194,45 @@
             if (!tbody) return;
 
             const visibleRows = Array.from(tbody.querySelectorAll('tr')).filter(tr => tr.style.display !== 'none');
+            // 針對前兩頁（穩健波段 & 強勢衝刺）強制執行 J 值過熱扣分（使用純 [0-9] 避免跳脫失效）
+            visibleRows.forEach(tr => {
+                if (tr.dataset.jPenaltyApplied === '1') return;
+                const tdScore = tr.children[2];
+                const tdKdj = tr.children[4];
+                if (!tdScore || !tdKdj) return;
+
+                const kdjTxt = (tdKdj.textContent || '').trim();
+                const mKdj = kdjTxt.match(/([0-9]+(?:\.[0-9]+)?)\s*\/\s*([0-9]+(?:\.[0-9]+)?)\s*\/\s*(-?[0-9]+(?:\.[0-9]+)?)/);
+                if (!mKdj) return;
+
+                const jVal = parseFloat(mKdj[3]);
+                let penalty = 0;
+                let badgeText = '';
+                let badgeColor = '';
+
+                if (jVal > 105) {
+                    penalty = 10;
+                    badgeText = '🔥J極熱 (-10)';
+                    badgeColor = '#f87171';
+                } else if (jVal > 95) {
+                    penalty = 6;
+                    badgeText = '⚠️J偏熱 (-6)';
+                    badgeColor = '#fbbf24';
+                }
+
+                if (penalty > 0 && !tdScore.textContent.includes('J極熱') && !tdScore.textContent.includes('J偏熱')) {
+                    const scoreNodes = Array.from(tdScore.querySelectorAll('div, span, strong, b')).filter(
+                        el => el.children.length === 0 && /^[0-9]{1,3}$/.test((el.textContent || '').trim())
+                    );
+                    const scoreEl = scoreNodes[0];
+                    if (scoreEl) {
+                        const rawSc = parseInt(scoreEl.textContent.trim(), 10);
+                        const finalSc = Math.max(0, rawSc - penalty);
+                        tdScore.innerHTML = `<div style="position:relative;display:inline-flex;align-items:center;justify-content:center;"><div style="display:inline-flex;align-items:center;justify-content:center;min-width:38px;height:28px;background:rgba(30,41,59,0.95);border:1px solid rgba(148,163,184,0.25);border-radius:8px;padding:0 10px;font-weight:700;color:#f8fafc;font-size:14px;line-height:1;">${finalSc}</div><div style="position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);font-size:11px;color:${badgeColor};font-weight:600;white-space:nowrap;pointer-events:none;">${badgeText}</div></div>`;
+                    }
+                }
+                tr.dataset.jPenaltyApplied = '1';
+            });
             if (visibleRows.length === 0) return;
 
             // 讀取第 3 欄（信心總分）第一個數字（即扣分後最終分數），嚴格由高到低排序
