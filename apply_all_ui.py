@@ -860,18 +860,14 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
         const st = document.createElement('style');
         st.id = 'clean-3tabs-css';
         st.textContent = `
-            /* 三頁全部採用標準 fixed 表格佈局，欄位比例 100% 一致 */
+            /* 全螢幕通用：表頭置中與垂直置中 */
             table {
-                table-layout: fixed !important;
-                width: 100% !important;
                 border-collapse: collapse !important;
             }
             table thead {
                 display: table-header-group !important;
             }
-            table thead tr {
-                display: table-row !important;
-            }
+            table thead tr,
             table tbody tr {
                 display: table-row !important;
             }
@@ -885,32 +881,56 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
                 font-size: 13px !important;
                 font-weight: 600 !important;
                 color: #94a3b8 !important;
-                padding: 14px 8px !important;
+                padding: 14px 10px !important;
             }
             table th:first-child, table td:first-child {
                 text-align: left !important;
-                padding-left: 20px !important;
+                padding-left: 16px !important;
             }
             table th:last-child, table td:last-child {
-                padding-right: 20px !important;
+                padding-right: 16px !important;
             }
 
-            /* 前兩頁（7欄）與盤前當沖（7欄）完全一致的欄位寬度分配 */
-            table:not(#daytrade-tab-panel table) th:nth-child(1), table:not(#daytrade-tab-panel table) td:nth-child(1) { width: 23% !important; }
-            table:not(#daytrade-tab-panel table) th:nth-child(2), table:not(#daytrade-tab-panel table) td:nth-child(2) { width: 8% !important; text-align: center !important; }
-            table:not(#daytrade-tab-panel table) th:nth-child(3), table:not(#daytrade-tab-panel table) td:nth-child(3) { width: 9% !important; text-align: center !important; }
-            table:not(#daytrade-tab-panel table) th:nth-child(4), table:not(#daytrade-tab-panel table) td:nth-child(4) { width: 11% !important; text-align: center !important; }
-            table:not(#daytrade-tab-panel table) th:nth-child(5), table:not(#daytrade-tab-panel table) td:nth-child(5) { width: 14% !important; text-align: center !important; }
-            table:not(#daytrade-tab-panel table) th:nth-child(6), table:not(#daytrade-tab-panel table) td:nth-child(6) { width: 26% !important; text-align: center !important; }
-            table:not(#daytrade-tab-panel table) th:nth-child(7), table:not(#daytrade-tab-panel table) td:nth-child(7) { width: 9% !important; text-align: center !important; }
+            /* 桌機版（>= 960px）：鎖定三頁 100% 滿版與固定等寬比例 */
+            @media (min-width: 960px) {
+                table {
+                    table-layout: fixed !important;
+                    width: 100% !important;
+                }
+                table:not(#daytrade-tab-panel table) th:nth-child(1), table:not(#daytrade-tab-panel table) td:nth-child(1) { width: 23% !important; }
+                table:not(#daytrade-tab-panel table) th:nth-child(2), table:not(#daytrade-tab-panel table) td:nth-child(2) { width: 8% !important; text-align: center !important; }
+                table:not(#daytrade-tab-panel table) th:nth-child(3), table:not(#daytrade-tab-panel table) td:nth-child(3) { width: 9% !important; text-align: center !important; }
+                table:not(#daytrade-tab-panel table) th:nth-child(4), table:not(#daytrade-tab-panel table) td:nth-child(4) { width: 11% !important; text-align: center !important; }
+                table:not(#daytrade-tab-panel table) th:nth-child(5), table:not(#daytrade-tab-panel table) td:nth-child(5) { width: 14% !important; text-align: center !important; }
+                table:not(#daytrade-tab-panel table) th:nth-child(6), table:not(#daytrade-tab-panel table) td:nth-child(6) { width: 26% !important; text-align: center !important; }
+                table:not(#daytrade-tab-panel table) th:nth-child(7), table:not(#daytrade-tab-panel table) td:nth-child(7) { width: 9% !important; text-align: center !important; }
 
-            #daytrade-tab-panel table th:nth-child(1), #daytrade-tab-panel table td:nth-child(1) { width: 23% !important; }
-            #daytrade-tab-panel table th:nth-child(2), #daytrade-tab-panel table td:nth-child(2) { width: 8% !important; text-align: center !important; }
-            #daytrade-tab-panel table th:nth-child(3), #daytrade-tab-panel table td:nth-child(3) { width: 9% !important; text-align: center !important; }
-            #daytrade-tab-panel table th:nth-child(4), #daytrade-tab-panel table td:nth-child(4) { width: 14% !important; text-align: center !important; }
-            #daytrade-tab-panel table th:nth-child(5), #daytrade-tab-panel table td:nth-child(5) { width: 11% !important; text-align: center !important; }
-            #daytrade-tab-panel table th:nth-child(6), #daytrade-tab-panel table td:nth-child(6) { width: 26% !important; text-align: center !important; }
-            #daytrade-tab-panel table th:nth-child(7), #daytrade-tab-panel table td:nth-child(7) { width: 9% !important; text-align: center !important; }
+                #daytrade-tab-panel table th:nth-child(1), #daytrade-tab-panel table td:nth-child(1) { width: 23% !important; }
+                #daytrade-tab-panel table th:nth-child(2), #daytrade-tab-panel table td:nth-child(2) { width: 8% !important; text-align: center !important; }
+                #daytrade-tab-panel table th:nth-child(3), #daytrade-tab-panel table td:nth-child(3) { width: 9% !important; text-align: center !important; }
+                #daytrade-tab-panel table th:nth-child(4), #daytrade-tab-panel table td:nth-child(4) { width: 14% !important; text-align: center !important; }
+                #daytrade-tab-panel table th:nth-child(5), #daytrade-tab-panel table td:nth-child(5) { width: 11% !important; text-align: center !important; }
+                #daytrade-tab-panel table th:nth-child(6), #daytrade-tab-panel table td:nth-child(6) { width: 26% !important; text-align: center !important; }
+                #daytrade-tab-panel table th:nth-child(7), #daytrade-tab-panel table td:nth-child(7) { width: 9% !important; text-align: center !important; }
+            }
+
+            /* 手機與窄螢幕版（< 960px）：解除 fixed 擠壓，維持完整欄位寬度並開啟流暢橫向滑動 */
+            @media (max-width: 959px) {
+                table {
+                    table-layout: auto !important;
+                    width: max-content !important;
+                    min-width: 920px !important;
+                }
+                table th, table td {
+                    padding: 12px 12px !important;
+                }
+                table td:nth-child(1) {
+                    min-width: 215px !important;
+                }
+                table td:nth-child(6) {
+                    min-width: 230px !important;
+                }
+            }
 
             /* 統一三頁數值與膠囊字體大小 */
             table td:nth-child(2),
@@ -929,6 +949,12 @@ JS_TEMPLATE = """<!-- UNIFIED-QUANT-UI -->
     }
 
     function enforceUnifiedTables() {
+        document.querySelectorAll('table').forEach(tbl => {
+            if (tbl.parentElement) {
+                tbl.parentElement.style.setProperty('overflow-x', 'auto', 'important');
+                tbl.parentElement.style.setProperty('-webkit-overflow-scrolling', 'touch', 'important');
+            }
+        });
         // 清理任何殘留的外部自訂表頭
         document.querySelectorAll('#clean-dt-custom-header').forEach(el => el.remove());
 

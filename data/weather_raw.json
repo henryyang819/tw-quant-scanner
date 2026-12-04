@@ -1,15 +1,15 @@
 {
-  "updated_at": "2026-12-03 17:49:33",
+  "updated_at": "2026-12-04 07:31:18",
   "SOX": {
-    "price": 9626.8,
-    "pct_change": -2.59
+    "price": 10002.29,
+    "pct_change": 3.9
   },
   "TSM_ADR": {
-    "price": 370.61,
-    "pct_change": -2.04
+    "price": 376.05,
+    "pct_change": 1.47
   },
   "USD_TWD": {
-    "price": 32.96,
-    "pct_change": 0.18
+    "price": 32.92,
+    "pct_change": 0.05
   }
 }
